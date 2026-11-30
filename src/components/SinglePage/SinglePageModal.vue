@@ -132,7 +132,7 @@
     <QuestionPalette v-if="isPaletteVisible" :hasQuizEnded="hasQuizEnded" :questionSetStates="questionSetStates"
       :currentQuestionIndex="currentQuestionIndex" :title="title" :subject="subject" :testFormat="testFormat"
       :maxMarks="maxMarks" :numQuestions="numQuestions" :quizTimeLimit="quizTimeLimit" :isOmrMode=true
-      class="fixed left-0 top-[52px] lg:top-[60px] h-[calc(100vh-52px)] lg:h-[calc(100vh-60px)] w-full max-w-md z-50 bg-white overflow-y-auto"
+      class="fixed left-0 top-[52px] lg:top-[60px] bottom-0 w-full max-w-md z-50 bg-white overflow-y-auto"
       @navigate="navigateToQuestion"
       data-test="questionPalette">
     </QuestionPalette>

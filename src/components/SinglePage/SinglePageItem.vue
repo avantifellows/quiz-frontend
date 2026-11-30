@@ -567,7 +567,7 @@
     <!-- Bubble/OMR mode layout (original) -->
     <div v-else class="flex flex-row w-full">
       <!-- question number; a fixed-width column on wider screens so it sits next to its options -->
-      <div class="basis-3/12 md:basis-auto md:w-28 shrink-0">
+      <div class="basis-3/12 md:basis-auto md:w-28 md:shrink-0">
         <p
           :class="omrQuestionLabelClass"
           data-test="question-header-text"
