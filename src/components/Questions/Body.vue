@@ -36,9 +36,10 @@
         class="mx-6 md:mx-10 px-4 pt-2"
         data-test="question-status"
       >
-      <span v-if="isMarkedForReview" class="bg-violet-500 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">MARKED FOR REVIEW</span>
-      <span v-if="isAnswerSubmitted" class="bg-emerald-600 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">ANSWERED</span>
-      <span v-if="!isAnswerSubmitted" class="bg-red-500 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">NOT ANSWERED</span>
+      <!-- small, tinted (not solid) so the status is visible without competing with the question -->
+      <span v-if="isMarkedForReview" :class="[statusPillClass, 'bg-violet-50 text-violet-700 ring-violet-200']">MARKED FOR REVIEW</span>
+      <span v-if="isAnswerSubmitted" :class="[statusPillClass, 'bg-emerald-50 text-emerald-700 ring-emerald-200']">ANSWERED</span>
+      <span v-if="!isAnswerSubmitted" :class="[statusPillClass, 'bg-red-50 text-red-700 ring-red-200']">NOT ANSWERED</span>
       </div>
       <!-- question text -->
       <div class="mx-6 md:mx-10" v-bind="isQuizAssessment && !hasQuizEnded ? { inert: true } : {}">
@@ -782,6 +783,8 @@ export default defineComponent({
     const isQuizAssessment = computed(() => props.quizType == "assessment");
     const isFormQuiz = computed(() => props.quizType == "form");
     const state = reactive({
+      statusPillClass:
+        "inline-block mr-1 px-2 py-0.5 rounded-full ring-1 ring-inset text-[10px] sm:text-[11px] font-semibold tracking-wide leading-4",
       isImageLoading: false,
       // set containing the question types in which options are present
       questionTypesWithOptions: new Set([

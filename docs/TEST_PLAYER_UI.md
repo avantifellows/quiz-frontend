@@ -40,7 +40,7 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 
 ## Header, context strip and question meta
 - **Header** (`Header.vue`, assessment and OMR): one fixed row, `h-[52px]` on phones and
-  `lg:h-[60px]`: menu | centred timer | End Test ("See Results" after the test).
+  `lg:h-[60px]`: menu | timer + End Test on the right ("See Results" after the test).
   Everything below is offset by that height: `mt-[52px] lg:mt-[60px]` on the question body
   (`QuestionModal.vue`) and OMR content (`SinglePageModal.vue`), `top-[52px] lg:top-[60px]`
   on the palette and its backdrop. Change them together.
@@ -53,23 +53,24 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **Meta row** (`Body.vue`): "Q1 · Single Choice" on the left, section as an orange tag on
   the right (homework / forms show "Total Questions: N" there). E2E tests assert this text.
 - **Status pills** (NOT ANSWERED / ANSWERED / MARKED FOR REVIEW) sit above the question text
-  so they stay visible on long questions.
+  so they stay visible on long questions. Small and tinted (not solid) so they don't compete
+  with the question.
 - Avoid Tailwind's `truncate` class in these components: an unscoped `<style>` in
   `QuestionModal.vue` / `SinglePageModal.vue` overrides `.truncate` app-wide with a
   `max-width` of 10em / 16em. Use `overflow-hidden text-ellipsis whitespace-nowrap`.
 
 ## Footer
-- One white bar for every quiz type (`Footer.vue`): joined ‹|› on the left, actions on the
-  right, Save & Next / Submit as the solid green primary action.
+- One very light grey bar (`bg-gray-100`, `Footer.vue`) with main's three groups spread across it: ‹ › on the left,
+  Clear + Review in the middle, Save & Next (or Submit) on the right as the solid green action.
+- ‹ and › are main's separate, icon-only buttons: white with a grey chevron in tests, yellow
+  in homework / forms. In review mode they move to the two ends of the bar.
 - Previous is disabled on the first question and **Next is shown disabled on the last**
   (not hidden), so nothing shifts.
-- **Below 640px (`sm`):** icon-only ‹|›; Save & Next grows but is capped at `max-w-[12rem]`
-  and spare width collects before Clear. Below 360px the labels shorten to "Review" and
-  "Save ›" so Save never ends up narrower than Review.
-- **From 640px (tablets and up):** labelled "‹ Previous | Next ›", actions grouped right,
-  Save & Next a fixed `min-w-[10rem]`, "Mark For Review & Next". The label switch uses
+- **Labels never wrap** (`whitespace-nowrap`). Below 640px: "Review >"; below 360px "Review"
+  and "Save ›". The ‹ › buttons are narrower below 420px (`px-2.5`, main had `px-4`): at 360px
+  the row fits with ~4px to spare, so check 360px after any footer change.
+- From 640px: "Mark For Review & Next", Save & Next `min-w-[10rem]`. The label switch uses
   `matchMedia("(max-width: 639px)")` to match the `sm:` classes.
-- Review mode: two wide Previous / Next buttons only.
 
 ## Question palette
 - One 44px tile per question with the number inside, filled by status. The current

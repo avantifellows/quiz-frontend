@@ -1,7 +1,7 @@
 <template>
-  <!-- One fixed row: menu | centred timer | End Test. 52px on phones, 60px from lg.
-       QuestionModal, SinglePageModal and the palette are offset by this height.
-       The test name and ID are in a context strip at the top of the question area. -->
+  <!-- One fixed row: menu on the left; timer and End Test together on the right (as on main).
+       52px on phones, 60px from lg. QuestionModal, SinglePageModal and the palette are offset
+       by this height. The test name and ID are in a context strip at the top of the question area. -->
   <div
     class="fixed top-0 left-0 w-full z-20 flex items-center gap-2 lg:gap-3 h-[52px] lg:h-[60px] px-3 lg:px-6 bg-white border-b border-gray-200"
   >
@@ -13,28 +13,29 @@
       data-test="togglePaletteButton"
     ></icon-button>
 
-    <!-- centre slot: the countdown -->
-    <div class="flex-1 min-w-0 flex justify-center">
-      <!-- toggle omr button -->
-      <icon-button
-        v-if="shouldShowOmrToggle"
-        :titleConfig="toggleButtonTextConfig"
-        :iconConfig="toggleButtonIconConfig"
-        :buttonClass="toggleButtonIconClass"
-        class="rounded-2xl shadow-lg"
-        data-test="toggleOmrMode"
-        @click="toggleOmrMode"
-      ></icon-button>
-      <div
-        v-if="showTimer"
-        :class="countdownTimerClass"
-        role="timer"
-        data-test="countdownTimer"
-      >{{ countdownTimerText }}</div>
-    </div>
-
-    <!-- end-test button -->
+    <!-- toggle omr button (currently never shown) -->
     <icon-button
+      v-if="shouldShowOmrToggle"
+      :titleConfig="toggleButtonTextConfig"
+      :iconConfig="toggleButtonIconConfig"
+      :buttonClass="toggleButtonIconClass"
+      class="rounded-2xl shadow-lg"
+      data-test="toggleOmrMode"
+      @click="toggleOmrMode"
+    ></icon-button>
+
+    <!-- the countdown, pushed right so it sits next to End Test -->
+    <div
+      v-if="showTimer"
+      class="ml-auto"
+      :class="countdownTimerClass"
+      role="timer"
+      data-test="countdownTimer"
+    >{{ countdownTimerText }}</div>
+
+    <!-- end-test button; pushes itself right when there is no timer -->
+    <icon-button
+      :class="{ 'ml-auto': !showTimer }"
       :titleConfig="endTestButtonTitleConfig"
       :buttonClass="endTestButtonClass"
       :iconConfig="endTestButtonIconConfig"
