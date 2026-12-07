@@ -1,18 +1,10 @@
 <template>
-  <!-- One fixed row: menu on the left; timer and End Test together on the right (as on main).
+  <!-- One fixed row, everything on the right: timer, End Test, then the palette (☰) button.
        52px on phones, 60px from lg. QuestionModal, SinglePageModal and the palette are offset
        by this height. The test name and ID are in a context strip at the top of the question area. -->
   <div
     class="fixed top-0 left-0 w-full z-20 flex items-center gap-2 lg:gap-3 h-[52px] lg:h-[60px] px-3 lg:px-6 bg-white border-b border-gray-200"
   >
-    <icon-button
-      :iconConfig="togglePaletteButtonIconConfig"
-      :buttonClass="togglePaletteButtonClass"
-      :isDisabled="isSessionAnswerRequestProcessing"
-      @click="togglePalette"
-      data-test="togglePaletteButton"
-    ></icon-button>
-
     <!-- toggle omr button (currently never shown) -->
     <icon-button
       v-if="shouldShowOmrToggle"
@@ -43,6 +35,17 @@
       @click="endTest"
       data-test="endTestButton"
     ></icon-button>
+
+    <!-- palette toggle at the right end (the palette opens on the right); not shown when the
+         palette is docked on a wide screen, where it is always open -->
+    <icon-button
+      v-if="!isPaletteDocked"
+      :iconConfig="togglePaletteButtonIconConfig"
+      :buttonClass="togglePaletteButtonClass"
+      :isDisabled="isSessionAnswerRequestProcessing"
+      @click="togglePalette"
+      data-test="togglePaletteButton"
+    ></icon-button>
   </div>
 </template>
 
@@ -67,6 +70,11 @@ export default defineComponent({
       default: "",
     },
     hasQuizEnded: {
+      type: Boolean,
+      default: false,
+    },
+    /** the palette is docked beside the question (wide screens): no toggle */
+    isPaletteDocked: {
       type: Boolean,
       default: false,
     },
@@ -254,23 +262,21 @@ export default defineComponent({
       }
     )
 
+    // outlined; light grey while the palette is open (on laptops it is open most of the time,
+    // so a solid dark "pressed" fill looked stuck)
     const togglePaletteButtonClass = computed(() => [
       {
-        "bg-transparent hover:bg-gray-100": !props.isPaletteVisible,
-        "bg-gray-600": props.isPaletteVisible,
+        "bg-white hover:bg-gray-50": !props.isPaletteVisible,
+        "bg-gray-100": props.isPaletteVisible,
       },
-      `shrink-0 rounded-[10px] h-11 w-11 p-2.5`,
+      `shrink-0 rounded-[10px] h-11 w-11 p-2.5 border border-gray-300`,
     ]);
 
     const togglePaletteButtonIconConfig = computed(() => ({
       enabled: true,
       iconName: "hamburger",
       iconClass: [
-        {
-          "text-white": props.isPaletteVisible,
-          "text-black": !props.isPaletteVisible,
-        },
-        `fill-current h-6 w-6`,
+        "text-gray-800 fill-current h-6 w-6",
       ],
     }));
 

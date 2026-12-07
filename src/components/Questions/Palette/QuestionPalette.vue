@@ -33,10 +33,17 @@
       :quizTimeLimit="quizTimeLimit"
       :questionSetStates = "questionSetStates"
       :is-omr-mode="isOmrMode"
+      :compact="isDocked"
       data-test="instruction-page"
     />
-    <div v-if="showPaletteButton && !isOmrMode" data-test="question-palette">
-      <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-gray-100 px-3 py-2.5">
+    <div v-if="showPaletteButton && !isOmrMode" class="flex flex-col" data-test="question-palette">
+      <!-- legend: on top in the drawer; pinned to the bottom of the docked panel, on a white
+           strip so the tiles scrolling underneath don't show around it -->
+      <div
+        :class="isDocked ? 'order-last sticky bottom-0 z-10 mt-2 pt-2 pb-4 bg-white' : 'mt-4'"
+        data-test="palette-legend"
+      >
+      <div class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-gray-100 px-3 py-2.5">
         <div
           v-for="key in legendKeys"
           :key="key.label"
@@ -57,9 +64,12 @@
           <span>{{ key.label }}</span>
         </div>
       </div>
+      </div>
 
+      <!-- one card per section: name, instructions, its tiles -->
       <div
-        v-for="(questionSetState, index) in questionSetStates" :key="index" class="mt-6">
+        v-for="(questionSetState, index) in questionSetStates" :key="index"
+        class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3">
           <p :class="titleTextClass" :data-test="`paletteTitle-${index}`">{{ questionSetState.title }}</p>
           <div :class="instructionTextClass" :data-test="`paletteInstruction-${index}`" v-html="questionSetState.instructionText"></div>
           <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-x-2 gap-y-3 justify-items-center">
@@ -134,6 +144,12 @@ export default defineComponent({
       default: null
     },
     isOmrMode: {
+      type: Boolean,
+      default: false,
+    },
+    /** docked beside the question on large screens (QuestionModal): legend pinned at the
+     *  bottom, instructions in their narrow-panel sizing */
+    isDocked: {
       type: Boolean,
       default: false,
     },

@@ -8,13 +8,15 @@
       <!-- context strip: test name + student ID; scrolls away with the question
            (homework / forms show the same strip in InfoBar instead) -->
       <div
-        v-if="isQuizAssessment && (title || displayUserId)"
+        v-if="showContextStrip && isQuizAssessment && (title || displayUserId)"
         class="flex items-center gap-3 px-4 lg:px-8 py-2 bg-gray-50 border-b border-gray-200 text-[13px] lg:text-sm leading-[18px]"
         data-test="context-strip"
       >
         <span v-if="title" class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-gray-700" :title="title" data-test="test-name">{{ title }}</span>
         <span v-if="displayUserId" class="flex-none ml-auto font-semibold text-gray-900 tabular-nums whitespace-nowrap" data-test="user-id">ID: {{ displayUserId }}</span>
       </div>
+      <!-- question content: capped and centred so lines stay readable on wide screens (like OMR) -->
+      <div class="w-full max-w-4xl mx-auto">
       <!-- meta row: question number + type on the left, section tag on the right -->
       <div class="flex items-center justify-between gap-3 mx-6 md:mx-10 px-4 pt-4">
         <!-- questionHeaderPrefix shows the question index no. and the type of question -->
@@ -577,6 +579,7 @@
           v-html="solutionText"
         ></p>
       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -724,6 +727,11 @@ export default defineComponent({
       type: Boolean,
     },
     /** whether the question palette is visible */
+    /** false when QuestionModal draws the strip itself, above the docked palette layout */
+    showContextStrip: {
+      type: Boolean,
+      default: true,
+    },
     isPaletteVisible: {
       type: Boolean,
       default: false,

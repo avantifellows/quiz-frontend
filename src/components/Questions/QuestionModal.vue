@@ -6,6 +6,7 @@
       :hasQuizEnded="hasQuizEnded"
       :hasTimeLimit="quizTimeLimit != null"
       v-model:isPaletteVisible="isPaletteVisible"
+      :isPaletteDocked="isPaletteDocked"
       :timeRemaining="timeRemaining"
       :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
       :warningTimeLimit="timeLimitWarningThreshold"
@@ -28,6 +29,18 @@
     <div
       class="scroll-container flex flex-col grow bg-white w-full justify-between overflow-hidden"
     >
+      <!-- Docked layout (>= 1280px): the title / ID strip and the footer span the full width;
+           between them, the question (left) and the palette card (right) sit side by side.
+           Otherwise the wrapper is display:contents and the strip scrolls inside Body. -->
+      <InfoBar
+        v-if="isPaletteDocked"
+        :title="title"
+        :userId="userId"
+        :displayId="displayId"
+        class="flex-none mt-[60px]"
+        data-test="context-strip"
+      />
+      <div :class="isPaletteDocked ? 'flex flex-1 min-h-0' : 'contents'">
       <Body
         :userId="userId"
         :displayId="displayId"
@@ -51,7 +64,8 @@
         :isAnswerSubmitted="isAnswerSubmitted"
         :isMarkedForReview="isMarkedForReview"
         :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
-        :isPaletteVisible="isPaletteVisible"
+        :isPaletteVisible="isPaletteVisible && !isPaletteDocked"
+        :showContextStrip="!isPaletteDocked"
         :isDraftAnswerCleared="isDraftAnswerCleared"
         :quizType="quizType"
         :hasQuizEnded="hasQuizEnded"
@@ -79,6 +93,16 @@
         data-test="body"
         ref="body"
       ></Body>
+      <!-- Not inside Body: Body re-renders on every question change, which would reset the
+           palette's scroll position and tab. -->
+      <QuestionPalette
+        v-if="isPaletteDocked"
+        v-bind="paletteBindings"
+        class="flex-none w-[340px] my-4 mr-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-y-auto pb-0 bp-500:pb-0"
+        @navigate="navigateToQuestion"
+        data-test="questionPalette"
+      ></QuestionPalette>
+      </div>
       <Footer
         :isAnswerSubmitted="isAnswerSubmitted"
         :isMarkedForReview="isMarkedForReview"
@@ -98,28 +122,20 @@
       ></Footer>
     </div>
 
-    <!-- Dims the question and footer behind the palette; clicking it closes the palette.
-         Same z-index as the footer but later in the DOM, so it sits above it. -->
+    <!-- Dims the question and footer behind the overlay palette; clicking it closes the palette.
+         Same z-index as the footer but later in the DOM, so it sits above it. Not used when docked. -->
     <div
-      v-if="isPaletteVisible"
+      v-if="isPaletteVisible && !isPaletteDocked"
       class="fixed inset-x-0 bottom-0 top-[52px] lg:top-[60px] z-50 bg-black/40"
       @click="isPaletteVisible = false"
       data-test="paletteBackdrop"
     ></div>
 
-    <!-- Palette Overlay - positioned above footer -->
+    <!-- Palette drawer below 1280px, sliding in on the right (docked version: see above) -->
     <QuestionPalette
-      v-if="isPaletteVisible"
-      :hasQuizEnded="hasQuizEnded"
-      :questionSetStates="questionSetStates"
-      :currentQuestionIndex="currentQuestionIndex"
-      :title="title"
-      :subject="subject"
-      :testFormat="testFormat"
-      :maxMarks="maxMarks"
-      :numQuestions="numQuestions"
-      :quizTimeLimit="quizTimeLimit"
-      class="fixed left-0 top-[52px] lg:top-[60px] bottom-0 w-full max-w-md z-50 bg-white overflow-y-auto"
+      v-if="isPaletteVisible && !isPaletteDocked"
+      v-bind="paletteBindings"
+      class="fixed right-0 top-[52px] lg:top-[60px] bottom-0 w-full max-w-md z-50 bg-white overflow-y-auto"
       @navigate="navigateToQuestion"
       data-test="questionPalette"
     >
@@ -277,6 +293,7 @@ export default defineComponent({
       toast: useToast(),
       isDraftAnswerCleared: false, // whether the draft answer has been cleared but not yet submitted
       isPaletteVisible: false, // whether the question palette is visible
+      isWideScreen: false, // >= 1280px: the palette is docked on the left instead of an overlay
       reRenderKey: false // a key to re-render a component
     })
 
@@ -292,7 +309,7 @@ export default defineComponent({
       state.reRenderKey = !state.reRenderKey
       resetState()
       state.localCurrentQuestionIndex = questionIndex;
-      state.isPaletteVisible = false
+      if (!isPaletteDocked.value) state.isPaletteVisible = false // a docked palette stays open
     }
 
     watch(
@@ -526,15 +543,16 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
 
     function endTest() {
       // Confirmation is now handled by the EndTestSummaryModal (in Player.vue);
-      // close the palette so it can't cover the modal, then forward the request.
-      state.isPaletteVisible = false;
+      // close the overlay palette so it can't cover the modal (a docked one sits below it),
+      // then forward the request.
+      if (!isPaletteDocked.value) state.isPaletteVisible = false;
       context.emit("end-test")
     }
 
     function endTestByTime() {
       // time is up: submit without asking, so this must not go through the summary modal
       if (!props.hasQuizEnded && isQuizAssessment.value) {
-        state.isPaletteVisible = false;
+        if (!isPaletteDocked.value) state.isPaletteVisible = false;
         context.emit("end-test-by-time")
       }
     }
@@ -542,10 +560,14 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
     onUnmounted(() => {
       // remove listeners
       window.removeEventListener("resize", checkScreenOrientation)
+      if (wideScreenQuery.removeEventListener) wideScreenQuery.removeEventListener("change", onWideScreenChange)
+      else wideScreenQuery.removeListener(onWideScreenChange)
     })
 
     const bodyContainerClass = computed(() => ({
-      "mt-[52px] lg:mt-[60px]": isQuizAssessment.value // fixed header height (Header.vue)
+      // fixed header height (Header.vue); when docked the strip above Body takes the offset
+      "mt-[52px] lg:mt-[60px]": isQuizAssessment.value && !isPaletteDocked.value,
+      "flex-1 min-w-0": isPaletteDocked.value,
     }))
 
     const currentQuestion = computed(
@@ -676,6 +698,39 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
     // add listener for screen size being changed
     window.addEventListener("resize", checkScreenOrientation)
 
+    // Large screens (>= 1280px, Tailwind xl) dock the palette on the right, always open (the
+    // header hides ☰ there). Narrowing past the breakpoint closes it, so the drawer doesn't
+    // pop up over the question on its own.
+    const wideScreenQuery = window.matchMedia("(min-width: 1280px)")
+    function applyWideScreen(isWide: boolean) {
+      state.isWideScreen = isWide
+      if (isQuizAssessment.value) state.isPaletteVisible = isWide
+    }
+    function onWideScreenChange(event: MediaQueryListEvent) {
+      applyWideScreen(event.matches)
+    }
+    applyWideScreen(wideScreenQuery.matches)
+    // Safari < 14 only has the older addListener / removeListener
+    if (wideScreenQuery.addEventListener) wideScreenQuery.addEventListener("change", onWideScreenChange)
+    else wideScreenQuery.addListener(onWideScreenChange)
+
+    /** the palette sits beside the question, on the right (no backdrop, stays open on navigation) */
+    const isPaletteDocked = computed(() => state.isWideScreen && isQuizAssessment.value)
+    /** props shared by the docked palette and the drawer (docked: pb-0 in its class because
+     *  the pinned legend supplies the bottom spacing) */
+    const paletteBindings = computed(() => ({
+      hasQuizEnded: props.hasQuizEnded,
+      isDocked: isPaletteDocked.value,
+      questionSetStates: props.questionSetStates,
+      currentQuestionIndex: props.currentQuestionIndex,
+      title: props.title,
+      subject: props.subject,
+      testFormat: props.testFormat,
+      maxMarks: props.maxMarks,
+      numQuestions: props.numQuestions,
+      quizTimeLimit: props.quizTimeLimit,
+    }))
+
     // displaying warning when time is lesser than the warning threshold
     function displayTimeLimitWarning() {
       if (!props.hasQuizEnded) {
@@ -692,6 +747,8 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
     }
 
     return {
+      isPaletteDocked,
+      paletteBindings,
       ...toRefs(state),
       questionOptionSelected,
       submitQuestion,

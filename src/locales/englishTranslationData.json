@@ -3,7 +3,7 @@
     "header": "General Instructions",
     "timerInfo": "The countdown timer in the top right corner of the screen will display the remaining time available for you to complete the test. When the timer reaches zero, the test will end automatically. You will not be required to end or submit your test.",
     "paletteInfo": "You can click on the",
-    "expandPalette": "button on the top left corner of the page to expand the Question Palette.",
+    "expandPalette": "button on the top right corner of the page to expand the Question Palette.",
     "paletteSymbols": "The Question Palette will show the status of each question using one of the following symbols:",
     "answered": "You have answered the question.",
     "notVisited": "You have not visited the question yet.",

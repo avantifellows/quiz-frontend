@@ -1,5 +1,7 @@
 <template>
-  <div>
+  <!-- compact: shown inside the narrow docked palette (~290px) on a wide window, where the
+       viewport-based sizes (sm:/md:/bp-420:) would apply and squeeze the text -->
+  <div :class="{ 'instructions-compact': compact }">
     <h4 class="text-lg font-bold m-6">Test Paper Overview</h4>
     <!-- Table -->
     <table class="table-auto mx-auto md:mx-0 m-4">
@@ -175,6 +177,11 @@ export default defineComponent({
     Review
   },
   props: {
+    /** narrow-panel sizing for the docked palette (see the template comment) */
+    compact: {
+      type: Boolean,
+      default: false,
+    },
     title: {
       type: [null, String] as PropType<quizTitleType>,
       required: true,
@@ -304,3 +311,63 @@ export default defineComponent({
   },
 });
 </script>
+
+<style scoped>
+/* Narrow-panel sizing for the docked palette. These override the page's margin / size
+   utilities, which are tuned for a full-width instructions page. */
+.instructions-compact {
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+}
+.instructions-compact h4 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+.instructions-compact > div.flex.justify-between {
+  margin: 1.25rem 0 0.5rem;
+}
+.instructions-compact > div.flex.justify-between h4 {
+  margin: 0;
+}
+.instructions-compact table {
+  margin: 0.5rem 0;
+  width: 100%;
+}
+.instructions-compact th,
+.instructions-compact td {
+  padding: 0.375rem 0.5rem;
+}
+.instructions-compact .ml-11 {
+  margin-left: 1.25rem;
+  margin-right: 0;
+}
+.instructions-compact p.ml-6,
+.instructions-compact div.mt-5.ml-6 {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact li.ml-7 {
+  margin-left: 1rem;
+}
+.instructions-compact div.ml-12 {
+  margin-left: 1rem;
+  margin-right: 0;
+}
+/* palette legend: small swatches, label right next to them */
+.instructions-compact .grid.my-2 {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact .grid.my-2 > div {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact .grid.my-2 span.ml-6 {
+  margin-left: 0.75rem;
+  margin-right: 0;
+}
+.instructions-compact :deep([data-test="quizInProgressIcon"]) {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+</style>

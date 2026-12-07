@@ -2,8 +2,10 @@
   <!-- One very light grey bar (so the white ‹ › buttons stand out, as on main). Three groups spread across it, as on main: ‹ › on the left, Clear + Review in
        the middle, Save & Next (or Submit) on the right. Labels never wrap: below 360px they shorten
        ("Review", "Save ›"). In review mode ‹ and › move to the two ends. -->
+  <div class="w-full bg-gray-100 border-t border-gray-200 z-50 place-self-end">
+  <!-- the buttons spread across the whole page, under the docked palette too (as on Sashakt) -->
   <div
-    class="flex w-full items-center justify-between gap-1.5 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 bg-gray-100 border-t border-gray-200 z-50 place-self-end"
+    class="flex w-full items-center justify-between gap-1.5 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3"
   >
     <!-- previous / next: separate buttons, as on main -->
     <div
@@ -87,6 +89,7 @@
       @click="submitQuestion"
       data-test="submitButton"
     ></icon-button>
+  </div>
   </div>
 </template>
 
