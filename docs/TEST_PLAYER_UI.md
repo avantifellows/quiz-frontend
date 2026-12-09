@@ -40,16 +40,22 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 
 ## Header, context strip and question meta
 - **Header** (`Header.vue`, assessment and OMR): one fixed row, `h-[52px]` on phones and
-  `lg:h-[60px]`: menu | timer + End Test on the right ("See Results" after the test).
+  `lg:h-[60px]`, everything on the right: timer, End Test ("See Results" after the test),
+  then ☰ (palette). ☰ is hidden when the palette is docked (>= 1280px).
   Everything below is offset by that height: `mt-[52px] lg:mt-[60px]` on the question body
-  (`QuestionModal.vue`) and OMR content (`SinglePageModal.vue`), `top-[52px] lg:top-[60px]`
-  on the palette and its backdrop. Change them together.
+  or, when docked, on the strip above it (`QuestionModal.vue`), the OMR content
+  (`SinglePageModal.vue`), and `top-[52px] lg:top-[60px]` on the palette drawer and its
+  backdrop. Change them together.
 - **Timer:** soft grey (`bg-gray-100`); soft red (`bg-red-100 text-red-700`) under the
   warning limit (3 minutes). `tabular-nums` so the digits don't jitter.
 - **Context strip:** test name (ellipsis) + `ID: …` (never truncated) at the top of the
   question area. It scrolls with the question, so the header stays one row. Assessment:
-  in `Body.vue`; OMR: `InfoBar` at the top of the page; homework / forms: `InfoBar` as the
-  top bar (they have no header, hence no palette).
+  in `Body.vue`, except with the palette docked, where `QuestionModal` draws it (`InfoBar`)
+  full width above the question and palette and it doesn't scroll; OMR: `InfoBar` at the
+  top of the page; homework / forms: `InfoBar` as the top bar (they have no header, hence
+  no palette).
+- **Question width:** the question content (below the strip) is capped at `max-w-4xl` and
+  centred, like OMR, so lines stay readable on wide screens.
 - **Meta row** (`Body.vue`): "Q1 · Single Choice" on the left, section as an orange tag on
   the right (homework / forms show "Total Questions: N" there). E2E tests assert this text.
 - **Status pills** (NOT ANSWERED / ANSWERED / MARKED FOR REVIEW) sit above the question text
@@ -60,8 +66,9 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   `max-width` of 10em / 16em. Use `overflow-hidden text-ellipsis whitespace-nowrap`.
 
 ## Footer
-- One very light grey bar (`bg-gray-100`, `Footer.vue`) with main's three groups spread across it: ‹ › on the left,
-  Clear + Review in the middle, Save & Next (or Submit) on the right as the solid green action.
+- One very light grey bar (`bg-gray-100`, `Footer.vue`) with main's three groups spread
+  across the **whole page** (under the docked palette too): ‹ › on the left, Clear + Review
+  in the middle, Save & Next (or Submit) on the right as the solid green action.
 - ‹ and › are main's separate, icon-only buttons: white with a grey chevron in tests, yellow
   in homework / forms. In review mode they move to the two ends of the bar.
 - Previous is disabled on the first question and **Next is shown disabled on the last**
@@ -73,6 +80,19 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   `matchMedia("(max-width: 639px)")` to match the `sm:` classes.
 
 ## Question palette
+- **Placement** (`QuestionModal.vue`, assessment): from 1280px (`matchMedia("(min-width:
+  1280px)")`) the palette is **docked** on the right as a 340px card, always open, between
+  the full-width strip and footer. Below 1280px it is a **drawer** from the right, opened by
+  ☰, with a dimmed backdrop; picking a question or End Test closes it. Narrowing past
+  1280px closes it so the drawer doesn't pop up on its own. OMR's palette is always the
+  drawer (`SinglePageModal.vue`).
+- **The docked palette is rendered beside `Body`, not inside it:** `Body` re-renders on
+  every question change (`reRenderKey`), which would reset the palette's scroll and tab.
+- **Docked panel:** the legend is pinned to the bottom (`sticky bottom-0 z-10`; without the
+  z-index the positioned tiles paint over it), and the instructions use `compact` sizing
+  (`InstructionPage.vue`), because their `sm:`/`md:`/`bp-420:` sizes follow the window, not
+  the 340px panel.
+- One card per section (name, instructions, tiles).
 - One 44px tile per question with the number inside, filled by status. The current
   question has an outline ring and `aria-current="true"` (E2E tests check that).
 - Each tile also has a screen-reader status label, so read the number from
