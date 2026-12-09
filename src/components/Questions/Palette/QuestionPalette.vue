@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white p-4 bp-500:p-6 overflow-auto">
+  <div class="palette-scroll bg-white p-4 bp-500:p-6 overflow-auto">
     <!-- Palette / Instructions: the selected view is filled. OMR has only instructions.
          No close button: the header's menu button stays visible above the palette, and the
          backdrop closes it on wider screens. -->
@@ -229,6 +229,19 @@ export default defineComponent({
 </script>
 
 <style scoped>
+/* thin scrollbar in the Avanti orange (theme `primary`), so it reads as part of the palette */
+.palette-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #f78000 transparent;
+}
+.palette-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.palette-scroll::-webkit-scrollbar-thumb {
+  background: #f78000;
+  border-radius: 9999px;
+}
+
 /* the round result icons are fixed 44px SVGs; scale them to the legend */
 :deep(.palette-legend-icon svg) {
   width: 100%;

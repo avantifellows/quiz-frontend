@@ -1,10 +1,10 @@
 <template>
   <div
     ref="mathJaxRoot"
-    class="flex h-full overflow-y-auto"
+    class="question-scroll flex h-full overflow-y-auto"
     :class="{ 'bg-gray-50': isPaletteVisible }"
   >
-    <div class="overflow-y-auto flex flex-col w-full">
+    <div class="question-scroll overflow-y-auto flex flex-col w-full">
       <!-- context strip: test name + student ID; scrolls away with the question
            (homework / forms show the same strip in InfoBar instead) -->
       <div
@@ -17,31 +17,39 @@
       </div>
       <!-- question content: capped and centred so lines stay readable on wide screens (like OMR) -->
       <div class="w-full max-w-4xl mx-auto">
-      <!-- meta row: question number + type on the left, section tag on the right -->
-      <div class="flex items-center justify-between gap-3 mx-6 md:mx-10 px-4 pt-4">
-        <!-- questionHeaderPrefix shows the question index no. and the type of question -->
-        <p
-          :class="questionHeaderPrefixClass"
-          data-test="question-index-type"
-          v-html="questionHeaderPrefix"
-        ></p>
-        <!-- questionHeaderSuffix shows the subject and section no. of question -->
-        <p
-          :class="questionHeaderSuffixClass"
-          data-test="question-subject-section"
-          v-html="questionHeaderSuffix"
-        ></p>
-      </div>
-      <!-- question status, shown above the question so it stays visible on long questions -->
-      <div
-        v-if="isQuizAssessment && !hasQuizEnded && !isSessionAnswerRequestProcessing"
-        class="mx-6 md:mx-10 px-4 pt-2"
-        data-test="question-status"
-      >
-      <!-- small, tinted (not solid) so the status is visible without competing with the question -->
-      <span v-if="isMarkedForReview" :class="[statusPillClass, 'bg-violet-50 text-violet-700 ring-violet-200']">MARKED FOR REVIEW</span>
-      <span v-if="isAnswerSubmitted" :class="[statusPillClass, 'bg-emerald-50 text-emerald-700 ring-emerald-200']">ANSWERED</span>
-      <span v-if="!isAnswerSubmitted" :class="[statusPillClass, 'bg-red-50 text-red-700 ring-red-200']">NOT ANSWERED</span>
+      <!-- question meta, as in NTA's practice app:
+             Q1 · Physics                 [STATUS]
+             Single Choice
+           One status chip on the right (marking for review clears the answer, so a question is
+           only ever one of marked / answered / not answered). Homework shows the total instead. -->
+      <div class="mx-6 md:mx-10 px-4 pt-4">
+        <div class="flex items-center justify-between gap-3">
+          <p
+            class="m-0 min-w-0 flex items-baseline gap-1.5 text-base lg:text-lg leading-tight overflow-hidden"
+            data-test="question-index-type"
+          >
+            <span class="flex-none font-bold text-gray-900" data-test="question-number">Q{{ currentQuestionIndex + 1 }}</span>
+            <template v-if="questionSectionLabel">
+              <span class="flex-none text-gray-400" aria-hidden="true">·</span>
+              <span
+                class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-gray-900"
+                data-test="question-subject-section"
+                v-html="questionSectionLabel"
+              ></span>
+            </template>
+          </p>
+          <span
+            v-if="isQuizAssessment && !hasQuizEnded && !isSessionAnswerRequestProcessing"
+            :class="[statusPillClass, questionStatus.class]"
+            data-test="question-status"
+          >{{ questionStatus.label }}</span>
+          <span
+            v-else-if="!isQuizAssessment && !questionSectionLabel"
+            class="flex-none text-[13px] text-gray-500"
+            data-test="question-total"
+          >Total Questions: {{ numQuestions }}</span>
+        </div>
+        <p class="m-0 mt-1 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
       </div>
       <!-- question text -->
       <div class="mx-6 md:mx-10" v-bind="isQuizAssessment && !hasQuizEnded ? { inert: true } : {}">
@@ -792,7 +800,7 @@ export default defineComponent({
     const isFormQuiz = computed(() => props.quizType == "form");
     const state = reactive({
       statusPillClass:
-        "inline-block mr-1 px-2 py-0.5 rounded-full ring-1 ring-inset text-[10px] sm:text-[11px] font-semibold tracking-wide leading-4",
+        "flex-none inline-block px-2 py-0.5 rounded-full ring-1 ring-inset text-[10px] sm:text-[11px] font-semibold tracking-wide leading-4 whitespace-nowrap",
       isImageLoading: false,
       // set containing the question types in which options are present
       questionTypesWithOptions: new Set([
@@ -1200,6 +1208,23 @@ export default defineComponent({
       } · ${questionTypeHeaderMapping.get(props.questionType)}`;
     });
 
+    /** "Physics" next to the question number: the section (assessment) or theme (forms) */
+    const questionSectionLabel = computed(() => {
+      if (isQuizAssessment.value || isFormQuiz.value) return props.questionSetTitle || "";
+      return "";
+    });
+    const questionTypeLabel = computed(() => questionTypeHeaderMapping.get(props.questionType) || "");
+    /** the single status chip on the right of the meta row */
+    const questionStatus = computed(() => {
+      if (props.isMarkedForReview) {
+        return { label: "MARKED FOR REVIEW", class: "bg-violet-50 text-violet-700 ring-violet-200" };
+      }
+      if (props.isAnswerSubmitted) {
+        return { label: "ANSWERED", class: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
+      }
+      return { label: "NOT ANSWERED", class: "bg-red-50 text-red-700 ring-red-200" };
+    });
+
     const questionHeaderSuffix = computed(() => {
       if (isQuizAssessment.value) {
         return props.questionSetTitle;
@@ -1500,6 +1525,9 @@ export default defineComponent({
     });
 
     return {
+      questionSectionLabel,
+      questionTypeLabel,
+      questionStatus,
       ...toRefs(state),
       mathJaxRoot,
       questionHeaderPrefix,
@@ -1588,5 +1616,21 @@ export default defineComponent({
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
+}
+</style>
+
+<style scoped>
+/* The question's own scrollbar: thin and light, so beside the docked palette's (orange) bar
+   it doesn't read as a second heavy bar. Overrides the global ::-webkit-scrollbar above. */
+.question-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.question-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.question-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 9999px;
 }
 </style>

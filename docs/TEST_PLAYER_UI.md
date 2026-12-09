@@ -56,11 +56,17 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   no palette).
 - **Question width:** the question content (below the strip) is capped at `max-w-4xl` and
   centred, like OMR, so lines stay readable on wide screens.
-- **Meta row** (`Body.vue`): "Q1 · Single Choice" on the left, section as an orange tag on
-  the right (homework / forms show "Total Questions: N" there). E2E tests assert this text.
-- **Status pills** (NOT ANSWERED / ANSWERED / MARKED FOR REVIEW) sit above the question text
-  so they stay visible on long questions. Small and tinted (not solid) so they don't compete
-  with the question.
+- **Question meta** (`Body.vue`), as in NTA's practice app:
+  `Q1 · Physics` (number bold, section black) with **one status chip** on the right, and the
+  type ("Single Choice") small and grey below. Forms show their section the same way;
+  homework shows "Total Questions: N" on the right instead of a chip. Tests read
+  `question-index-type`, `question-number`, `question-subject-section`, `question-type`.
+- **Status chip:** small and tinted, hidden in review mode and while an answer is saving.
+  One chip is enough because marked and answered never overlap: marking clears the answer,
+  and saving an answer clears the mark (both already on `main`).
+- **Scrollbars:** `Body.vue` has a global `::-webkit-scrollbar` rule (6px, grey). The
+  question area (`.question-scroll`) overrides it with a thin light-grey bar, and the palette
+  (`.palette-scroll`) with a thin orange one, so the two bars beside each other stay light.
 - Avoid Tailwind's `truncate` class in these components: an unscoped `<style>` in
   `QuestionModal.vue` / `SinglePageModal.vue` overrides `.truncate` app-wide with a
   `max-width` of 10em / 16em. Use `overflow-hidden text-ellipsis whitespace-nowrap`.
