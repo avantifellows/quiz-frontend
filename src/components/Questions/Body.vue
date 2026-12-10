@@ -28,7 +28,7 @@
             class="m-0 min-w-0 flex items-baseline gap-1.5 text-base lg:text-lg leading-tight overflow-hidden"
             data-test="question-index-type"
           >
-            <span class="flex-none font-bold text-gray-900" data-test="question-number">Q{{ currentQuestionIndex + 1 }}</span>
+            <span class="flex-none font-bold text-gray-900" data-test="question-number">Q.{{ currentQuestionIndex + 1 }}</span>
             <template v-if="questionSectionLabel">
               <span class="flex-none text-gray-400" aria-hidden="true">·</span>
               <span
@@ -49,7 +49,8 @@
             data-test="question-total"
           >Total Questions: {{ numQuestions }}</span>
         </div>
-        <p class="m-0 mt-1 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
+        <!-- not on forms: "Single Choice" adds nothing to a survey question -->
+        <p v-if="quizType !== 'form' && questionTypeLabel" class="m-0 mt-1 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
       </div>
       <!-- question text -->
       <div class="mx-6 md:mx-10" v-bind="isQuizAssessment && !hasQuizEnded ? { inert: true } : {}">
@@ -610,13 +611,13 @@ import { queueMathJaxTypeset } from "@/services/Functional/MathJax";
 import {
   isMinusSignMisplaced,
   numericalAnswerValue,
+  questionTypeLabelFor,
   sanitizeNumericalAnswer,
 } from "@/services/Functional/Utilities";
 import {
   quizType,
   questionSetPalette,
   questionType,
-  questionTypeHeaderText,
   quizTitleType,
   testFormat,
   TimeLimit,
@@ -813,12 +814,6 @@ export default defineComponent({
       wrongOptionClass: "text-white bg-red-500 border rounded-md",
       questionHeaderTextClass:
         "text-lg md:text-xl lg:text-2xl mx-4 m-2 text-center leading-tight whitespace-pre-wrap",
-      // <!-- questionHeaderPrefix shows the question index no. and the type of question -->
-      questionHeaderPrefixClass:
-        "m-0 text-[15px] lg:text-base font-bold text-gray-900 leading-tight",
-      // <!-- questionHeaderSuffix shows the subject and section no. of question -->
-      questionHeaderSuffixClass:
-        "m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-2 py-[3px] rounded-md bg-orange-100 text-orange-800 text-[13px] font-bold leading-tight",
       questionTextClass:
         "text-lg base:text-lg lg:text-xl mx-4 mt-3 m-2 font-bold leading-tight whitespace-pre-wrap",
       solutionTextClass:
@@ -828,21 +823,6 @@ export default defineComponent({
       subjectiveAnswer: null as string | null, // holds the answer to the subjective question
       numericalAnswer: null as number | null, // holds the answer to the numerical question
     });
-
-    const questionTypeHeaderMapping = new Map<string, string>([
-      [questionType.SINGLE_CHOICE, questionTypeHeaderText.SINGLE_CHOICE],
-      [questionType.MULTI_CHOICE, questionTypeHeaderText.MULTI_CHOICE],
-      [
-        questionType.NUMERICAL_INTEGER,
-        questionTypeHeaderText.NUMERICAL_INTEGER,
-      ],
-      [questionType.NUMERICAL_FLOAT, questionTypeHeaderText.NUMERICAL_FLOAT],
-      [questionType.SUBJECTIVE, questionTypeHeaderText.SUBJECTIVE],
-      [questionType.MATRIX_MATCH, questionTypeHeaderText.MATRIX_MATCH],
-      [questionType.MATRIX_RATING, questionTypeHeaderText.MATRIX_RATING],
-      [questionType.MATRIX_NUMERICAL, questionTypeHeaderText.MATRIX_NUMERICAL],
-      [questionType.MATRIX_SUBJECTIVE, questionTypeHeaderText.MATRIX_SUBJECTIVE],
-    ]);
 
     /** stop the loading spinner when the image has been loaded **/
     function stopImageLoading() {
@@ -1202,18 +1182,12 @@ export default defineComponent({
       context.emit("navigate", questionIndex);
     }
 
-    const questionHeaderPrefix = computed(() => {
-      return `Q${
-        props.currentQuestionIndex + 1
-      } · ${questionTypeHeaderMapping.get(props.questionType)}`;
-    });
-
     /** "Physics" next to the question number: the section (assessment) or theme (forms) */
     const questionSectionLabel = computed(() => {
       if (isQuizAssessment.value || isFormQuiz.value) return props.questionSetTitle || "";
       return "";
     });
-    const questionTypeLabel = computed(() => questionTypeHeaderMapping.get(props.questionType) || "");
+    const questionTypeLabel = computed(() => questionTypeLabelFor(props.questionType));
     /** the single status chip on the right of the meta row */
     const questionStatus = computed(() => {
       if (props.isMarkedForReview) {
@@ -1223,17 +1197,6 @@ export default defineComponent({
         return { label: "ANSWERED", class: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
       }
       return { label: "NOT ANSWERED", class: "bg-red-50 text-red-700 ring-red-200" };
-    });
-
-    const questionHeaderSuffix = computed(() => {
-      if (isQuizAssessment.value) {
-        return props.questionSetTitle;
-      }
-      // forms display the question set (theme/section) title when one exists
-      if (isFormQuiz.value && props.questionSetTitle) {
-        return props.questionSetTitle;
-      }
-      return `Total Questions: ${props.numQuestions}`;
     });
 
     // styling class for the question image and loading spinner containers
@@ -1530,9 +1493,7 @@ export default defineComponent({
       questionStatus,
       ...toRefs(state),
       mathJaxRoot,
-      questionHeaderPrefix,
       displayUserId: computed(() => props.displayId || props.userId || ""),
-      questionHeaderSuffix,
       stopImageLoading,
       isSolutionTextPresent,
       optionBackgroundClass,

@@ -57,9 +57,13 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **Question width:** the question content (below the strip) is capped at `max-w-4xl` and
   centred, like OMR, so lines stay readable on wide screens.
 - **Question meta** (`Body.vue`), as in NTA's practice app:
-  `Q1 · Physics` (number bold, section black) with **one status chip** on the right, and the
-  type ("Single Choice") small and grey below. Forms show their section the same way;
-  homework shows "Total Questions: N" on the right instead of a chip. Tests read
+  `Q.1 · Physics` (number bold, section black) with **one status chip** on the right, and the
+  type ("Single Choice") small and grey below. Forms show their section the same way but no
+  type line; homework shows "Total Questions: N" on the right instead of a chip.
+- **Same numbering in every mode:** "Q.1" (main's style, without main's trailing colon) in
+  the one-question view, single-page / form cards and OMR rows. Single-page cards also show
+  the type below the number (not on forms). Type names come from `questionTypeLabelFor()`
+  in `Utilities.ts`, shared by `Body.vue` and `SinglePageItem.vue`. Tests read
   `question-index-type`, `question-number`, `question-subject-section`, `question-type`.
 - **Status chip:** small and tinted, hidden in review mode and while an answer is saving.
   One chip is enough because marked and answered never overlap: marking clears the answer,

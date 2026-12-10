@@ -1,5 +1,5 @@
 import store from "@/store/index";
-import { Question, submittedAnswer, CorrectAnswerType, answerEvaluation, QuestionBucketingMap, OtherOptionAnswer, questionType, quizType, QuizAPIResponse, SubmittedResponse, EndTestBuckets } from "@/types";
+import { Question, submittedAnswer, CorrectAnswerType, answerEvaluation, QuestionBucketingMap, OtherOptionAnswer, questionType, questionTypeHeaderText, quizType, QuizAPIResponse, SubmittedResponse, EndTestBuckets } from "@/types";
 const isEqual = require("deep-eql");
 
 /**
@@ -30,6 +30,23 @@ export function computeEndTestBuckets(
 /**
  * custom logic for deciding when the screen is considered to be in portrait mode
  */
+/** The label shown under the question number, e.g. "Single Choice" (empty for unknown types). */
+const QUESTION_TYPE_LABELS = new Map<string, string>([
+  [questionType.SINGLE_CHOICE, questionTypeHeaderText.SINGLE_CHOICE],
+  [questionType.SINGLE_CHOICE_OTHER, questionTypeHeaderText.SINGLE_CHOICE],
+  [questionType.MULTI_CHOICE, questionTypeHeaderText.MULTI_CHOICE],
+  [questionType.NUMERICAL_INTEGER, questionTypeHeaderText.NUMERICAL_INTEGER],
+  [questionType.NUMERICAL_FLOAT, questionTypeHeaderText.NUMERICAL_FLOAT],
+  [questionType.SUBJECTIVE, questionTypeHeaderText.SUBJECTIVE],
+  [questionType.MATRIX_MATCH, questionTypeHeaderText.MATRIX_MATCH],
+  [questionType.MATRIX_RATING, questionTypeHeaderText.MATRIX_RATING],
+  [questionType.MATRIX_NUMERICAL, questionTypeHeaderText.MATRIX_NUMERICAL],
+  [questionType.MATRIX_SUBJECTIVE, questionTypeHeaderText.MATRIX_SUBJECTIVE],
+]);
+export function questionTypeLabelFor(type: string): string {
+  return QUESTION_TYPE_LABELS.get(type) || "";
+}
+
 export function isScreenPortrait() {
   if (screen.availHeight > 0.8 * screen.availWidth) return true;
   return false;
