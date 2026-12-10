@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col bg-indigo-50 w-full h-full overflow-hidden justify-between">
+  <div class="flex flex-col bg-gray-50 w-full h-full overflow-hidden justify-between">
     <Header class="fixed top-0" v-if="isQuizAssessment" :hasQuizEnded="hasQuizEnded"
       :hasTimeLimit="quizTimeLimit != null" :title="title" :userId="userId" :displayId="displayId" :isOmrMode=true
       :isSessionAnswerRequestProcessing="isSessionAnswerRequestProcessing" v-model:isPaletteVisible="isPaletteVisible"
@@ -15,7 +15,7 @@
     />
     <div class="flex flex-col w-full h-full -z-10" :class="{ 'mt-[52px] lg:mt-[60px] mb-20': isQuizAssessment }">
       <div class="h-full">
-        <div class="scroll-container flex flex-col grow bg-indigo-50 w-full justify-between overflow-y-auto" ref="scrollContainer">
+        <div class="scroll-container flex flex-col grow bg-gray-50 w-full justify-between overflow-y-auto" ref="scrollContainer">
           <!-- OMR: test name + ID strip, scrolls with the page (Header.vue has only menu / timer / End Test) -->
           <InfoBar v-if="isQuizAssessment" :title="title" :userId="userId" :displayId="displayId" class="w-full" />
           <div class="flex justify-center w-full mx-auto py-4 px-4 pb-24">
