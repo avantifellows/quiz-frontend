@@ -46,16 +46,20 @@ describe("Player for Assessment quizzes", () => {
         cy.wait("@question_bucket_call");
 
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q11 · Numerical");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.11");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should("have.text", "Numerical");
 
         cy.get('[data-test="footer"]')
           .get('[data-test="nextQuestionButton"]')
           .trigger("click");
 
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q12 · Numerical");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.12");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should("have.text", "Numerical");
       });
       it("Checking if the palette displays question indices in the correct order", () => {
         cy.get('[data-test="togglePaletteButton"]').trigger("click");

@@ -111,8 +111,12 @@ describe("Player for Assessment quizzes with partial marks", () => {
 
         // question 2 - skipped; end test
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q2 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="endTestButton"]')
           .trigger("click");
@@ -188,8 +192,12 @@ describe("Player for Assessment quizzes with partial marks", () => {
 
         // end test
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q2 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="endTestButton"]')
           .trigger("click");

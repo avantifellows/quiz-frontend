@@ -37,9 +37,9 @@ describe("Body.vue", () => {
       expect(wrapper.find('[data-test="question-index-type"]').isVisible())
     });
 
-    it("Check if the Question subject and section is visible", () => {
+    it("Check if the Question number is visible", () => {
       const wrapper = mount(Body)
-      expect(wrapper.find('[data-test="question-subject-section"]').isVisible())
+      expect(wrapper.find('[data-test="question-number"]').isVisible())
     });
   });
 
@@ -1039,17 +1039,46 @@ describe("Body.vue", () => {
       expect(wrapper.find('[data-test="user-id"]').text()).toBe("ID: test_student");
     });
 
-    it("labels the question as 'Q1 · Type' with the section next to it", () => {
+    it("labels the question 'Q.1 · Physics' with the type on the line below", () => {
       const wrapper = mountAssessment();
-      expect(wrapper.find('[data-test="question-index-type"]').text()).toBe("Q1 · Single Choice");
+      expect(wrapper.find('[data-test="question-number"]').text()).toBe("Q.1");
       expect(wrapper.find('[data-test="question-subject-section"]').text()).toBe("Physics");
+      expect(wrapper.find('[data-test="question-type"]').text()).toBe("Single Choice");
     });
 
     it("shows the answer status above the question text", () => {
       const wrapper = mountAssessment();
       const html = wrapper.html();
-      expect(wrapper.find('[data-test="question-status"]').text()).toContain("NOT ANSWERED");
+      expect(wrapper.find('[data-test="question-status"]').text()).toBe("NOT ANSWERED");
       expect(html.indexOf('data-test="question-status"')).toBeLessThan(html.indexOf('data-test="text"'));
+    });
+
+    it("shows a single status chip: answered, or marked for review", () => {
+      const answered = mountAssessment({ isAnswerSubmitted: true });
+      expect(answered.findAll('[data-test="question-status"]')).toHaveLength(1);
+      expect(answered.find('[data-test="question-status"]').text()).toBe("ANSWERED");
+
+      const marked = mountAssessment({ isMarkedForReview: true });
+      expect(marked.findAll('[data-test="question-status"]')).toHaveLength(1);
+      expect(marked.find('[data-test="question-status"]').text()).toBe("MARKED FOR REVIEW");
+    });
+
+    it("hides the status chip once the test has ended", () => {
+      const wrapper = mountAssessment({ hasQuizEnded: true });
+      expect(wrapper.find('[data-test="question-status"]').exists()).toBe(false);
+    });
+
+    it("shows the total instead of a chip for homework, and no section", () => {
+      const wrapper = mountAssessment({ quizType: "homework", numQuestions: 12 });
+      expect(wrapper.find('[data-test="question-status"]').exists()).toBe(false);
+      expect(wrapper.find('[data-test="question-subject-section"]').exists()).toBe(false);
+      expect(wrapper.find('[data-test="question-total"]').text()).toBe("Total Questions: 12");
+    });
+
+    it("shows a form's section but no type line", () => {
+      const wrapper = mountAssessment({ quizType: "form", questionSetTitle: "About you" });
+      expect(wrapper.find('[data-test="question-subject-section"]').text()).toBe("About you");
+      expect(wrapper.find('[data-test="question-type"]').exists()).toBe(false);
     });
 
     it("does not show the strip for homework (InfoBar shows it there)", () => {

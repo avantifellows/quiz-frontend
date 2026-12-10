@@ -148,8 +148,13 @@ describe("Player for Assessment quizzes", () => {
 
           // move back to the previous question
           cy.get('[data-test="modal"]')
-            .get('[data-test="question-index-type"]')
-            .should("have.text", "Q2 · Multiple Answer");
+            .get('[data-test="question-number"]')
+            .should("have.text", "Q.2");
+          // type shown on the line below the number
+          cy.get('[data-test="question-type"]').should(
+            "have.text",
+            "Multiple Answer"
+          );
           cy.get('[data-test="modal"]')
             .get('[data-test="previousQuestionButton"]')
             .trigger("click");
@@ -216,8 +221,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 2
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q2 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -227,8 +237,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 3
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q3 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.3");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -238,8 +253,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 4 -- typed but not submitted!
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q4 · Numerical Integer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.4");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Numerical Integer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="numericalAnswer"]')
           .type("3");
@@ -374,9 +394,10 @@ describe("Player for Assessment quizzes", () => {
         // Item-3 is numerical int question
         it("check if question index type & question subject section is displayed correctly", () => {
           cy.get('[data-test="paletteItem-3"]').trigger("click");
-          cy.get('[data-test="question-index-type"]').should(
+          cy.get('[data-test="question-number"]').should("have.text", "Q.4");
+          cy.get('[data-test="question-type"]').should(
             "have.text",
-            "Q4 · Numerical Integer" // Q{Question Number} · {Question Type}
+            "Numerical Integer"
           );
           cy.get('[data-test="question-subject-section"]').should(
             "have.text",
@@ -386,9 +407,10 @@ describe("Player for Assessment quizzes", () => {
 
         it("check if matrix match question header is displayed correctly", () => {
           cy.get('[data-test="paletteItem-8"]').trigger("click");
-          cy.get('[data-test="question-index-type"]').should(
+          cy.get('[data-test="question-number"]').should("have.text", "Q.9");
+          cy.get('[data-test="question-type"]').should(
             "have.text",
-            "Q9 · Matrix Matching" // Q{Question Number} · {Question Type}
+            "Matrix Matching"
           );
         });
       });
@@ -569,8 +591,13 @@ describe("Player for Assessment quizzes", () => {
 
         // move back to the previous question
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q2 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="previousQuestionButton"]')
           .trigger("click");
@@ -592,8 +619,13 @@ describe("Player for Assessment quizzes", () => {
 
         // move back to the previous question
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q2 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="previousQuestionButton"]')
           .trigger("click");

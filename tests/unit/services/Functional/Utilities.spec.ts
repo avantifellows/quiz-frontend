@@ -9,6 +9,7 @@ import {
   sanitizeNumericalAnswer,
   shouldForceSinglePageMode,
   computeEndTestBuckets,
+  questionTypeLabelFor,
 } from "@/services/Functional/Utilities";
 import { Question, submittedAnswer, DisplayCondition, QuizAPIResponse, SubmittedResponse } from "@/types";
 
@@ -427,5 +428,21 @@ describe("computeEndTestBuckets", () => {
       markedForReview: 0,
       notVisited: 0
     });
+  });
+});
+
+describe("questionTypeLabelFor", () => {
+  it("names each question type", () => {
+    expect(questionTypeLabelFor("single-choice")).toBe("Single Choice");
+    expect(questionTypeLabelFor("multi-choice")).toBe("Multiple Answer");
+    expect(questionTypeLabelFor("numerical-float")).toBe("Numerical");
+  });
+
+  it("calls single choice with an 'Other' box Single Choice (it used to have no label)", () => {
+    expect(questionTypeLabelFor("single-choice-other")).toBe("Single Choice");
+  });
+
+  it("returns an empty string for an unknown type", () => {
+    expect(questionTypeLabelFor("not-a-type")).toBe("");
   });
 });

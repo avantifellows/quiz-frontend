@@ -129,8 +129,12 @@ describe("Player for Assessment quizzes", () => {
 
         // question 13
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q14 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.14");
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -140,8 +144,12 @@ describe("Player for Assessment quizzes", () => {
 
         // question 14
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q15 · Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.15");
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -152,8 +160,9 @@ describe("Player for Assessment quizzes", () => {
 
       it("cannot select answer for question once optional limit reached", () => {
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q16 · Numerical");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.16");
+        cy.get('[data-test="question-type"]').should("have.text", "Numerical");
         cy.get('[data-test="togglePaletteButton"]').trigger("click");
         cy.get('[data-test="paletteItem-15"]').trigger("click");
 
@@ -165,8 +174,9 @@ describe("Player for Assessment quizzes", () => {
       it("clear answer for already-answered question to attempt different question in optional set", () => {
         // pick 3rd question in 2nd qset
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q16 · Numerical");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.16");
+        cy.get('[data-test="question-type"]').should("have.text", "Numerical");
         // force: on a phone-width viewport the optional-limit warning toast covers this button
         cy.get('[data-test="togglePaletteButton"]').trigger("click", {
           force: true,
@@ -184,8 +194,9 @@ describe("Player for Assessment quizzes", () => {
 
         // now go to 4th question in 2nd qset
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type')
-          .should("have.text", "Q16 · Numerical");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.16");
+        cy.get('[data-test="question-type"]').should("have.text", "Numerical");
         // force: on a phone-width viewport the optional-limit warning toast covers this button
         cy.get('[data-test="togglePaletteButton"]').trigger("click", {
           force: true,
