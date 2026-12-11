@@ -15,13 +15,16 @@
         <span v-if="title" class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-gray-700" :title="title" data-test="test-name">{{ title }}</span>
         <span v-if="displayUserId" class="flex-none ml-auto font-semibold text-gray-900 tabular-nums whitespace-nowrap" data-test="user-id">ID: {{ displayUserId }}</span>
       </div>
-      <!-- question content: capped and centred so lines stay readable on wide screens (like OMR) -->
-      <div class="w-full max-w-4xl mx-auto">
-      <!-- question meta, as in NTA's practice app:
-             Q1 · Physics                 [STATUS]
-             Single Choice
-           One status chip on the right (marking for review clears the answer, so a question is
-           only ever one of marked / answered / not answered). Homework shows the total instead. -->
+      <!-- question content: capped so lines stay readable. Centred like OMR, except beside the
+           docked palette, where it starts at the left (under the title strip) and may be wider,
+           so the space left of the question isn't wasted. -->
+      <div class="w-full" :class="isPaletteDocked ? 'max-w-6xl' : 'max-w-4xl mx-auto'">
+      <!-- question meta:
+             Q.1 · Physics
+             Single Choice  [STATUS]
+           The status chip sits right after the type (on the right it floated on wide screens).
+           One chip is enough: marking for review clears the answer, so a question is only ever
+           one of marked / answered / not answered. Homework shows the total on the first line. -->
       <div class="mx-6 md:mx-10 px-4 pt-4">
         <div class="flex items-center justify-between gap-3">
           <p
@@ -39,18 +42,20 @@
             </template>
           </p>
           <span
-            v-if="isQuizAssessment && !hasQuizEnded && !isSessionAnswerRequestProcessing"
-            :class="[statusPillClass, questionStatus.class]"
-            data-test="question-status"
-          >{{ questionStatus.label }}</span>
-          <span
-            v-else-if="!isQuizAssessment && !questionSectionLabel"
+            v-if="!isQuizAssessment && !questionSectionLabel"
             class="flex-none text-[13px] text-gray-500"
             data-test="question-total"
           >Total Questions: {{ numQuestions }}</span>
         </div>
-        <!-- not on forms: "Single Choice" adds nothing to a survey question -->
-        <p v-if="quizType !== 'form' && questionTypeLabel" class="m-0 mt-1 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
+        <div v-if="showTypeLine || showStatusChip" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <!-- not on forms: "Single Choice" adds nothing to a survey question -->
+          <p v-if="showTypeLine" class="m-0 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
+          <span
+            v-if="showStatusChip"
+            :class="[statusPillClass, questionStatus.class]"
+            data-test="question-status"
+          >{{ questionStatus.label }}</span>
+        </div>
       </div>
       <!-- question text -->
       <div class="mx-6 md:mx-10" v-bind="isQuizAssessment && !hasQuizEnded ? { inert: true } : {}">
@@ -741,6 +746,11 @@ export default defineComponent({
       type: Boolean,
       default: true,
     },
+    /** the palette is docked beside the question (wide screens) */
+    isPaletteDocked: {
+      type: Boolean,
+      default: false,
+    },
     isPaletteVisible: {
       type: Boolean,
       default: false,
@@ -1188,6 +1198,11 @@ export default defineComponent({
       return "";
     });
     const questionTypeLabel = computed(() => questionTypeLabelFor(props.questionType));
+    const showTypeLine = computed(() => !isFormQuiz.value && questionTypeLabel.value !== "");
+    /** hidden in review mode and while an answer is saving */
+    const showStatusChip = computed(
+      () => isQuizAssessment.value && !props.hasQuizEnded && !props.isSessionAnswerRequestProcessing
+    );
     /** the single status chip on the right of the meta row */
     const questionStatus = computed(() => {
       if (props.isMarkedForReview) {
@@ -1490,6 +1505,8 @@ export default defineComponent({
     return {
       questionSectionLabel,
       questionTypeLabel,
+      showTypeLine,
+      showStatusChip,
       questionStatus,
       ...toRefs(state),
       mathJaxRoot,

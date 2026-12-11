@@ -66,6 +66,7 @@
         :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
         :isPaletteVisible="isPaletteVisible && !isPaletteDocked"
         :showContextStrip="!isPaletteDocked"
+        :isPaletteDocked="isPaletteDocked"
         :isDraftAnswerCleared="isDraftAnswerCleared"
         :quizType="quizType"
         :hasQuizEnded="hasQuizEnded"
@@ -98,7 +99,7 @@
       <QuestionPalette
         v-if="isPaletteDocked"
         v-bind="paletteBindings"
-        class="flex-none w-[340px] my-4 mr-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-y-auto pb-0 bp-500:pb-0"
+        class="flex-none w-[400px] my-4 mr-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-y-auto pb-0 bp-500:pb-0"
         @navigate="navigateToQuestion"
         data-test="questionPalette"
       ></QuestionPalette>

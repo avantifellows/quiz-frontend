@@ -54,11 +54,13 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   full width above the question and palette and it doesn't scroll; OMR: `InfoBar` at the
   top of the page; homework / forms: `InfoBar` as the top bar (they have no header, hence
   no palette).
-- **Question width:** the question content (below the strip) is capped at `max-w-4xl` and
-  centred, like OMR, so lines stay readable on wide screens.
+- **Question width:** the question content (below the strip) is capped so lines stay
+  readable: `max-w-4xl` and centred (like OMR) below 1280px; beside the docked palette it
+  starts at the left under the strip and may grow to `max-w-6xl`, so no space is wasted.
 - **Question meta** (`Body.vue`), as in NTA's practice app:
-  `Q.1 · Physics` (number bold, section black) with **one status chip** on the right, and the
-  type ("Single Choice") small and grey below. Forms show their section the same way but no
+  `Q.1 · Physics` (number bold, section black), and below it the type ("Single Choice",
+  small and grey) followed by **one status chip**. (The chip used to sit at the right end of
+  the first line, where it floated on wide screens.) Forms show their section the same way but no
   type line; homework shows "Total Questions: N" on the right instead of a chip.
 - **Same numbering in every mode:** "Q.1" (main's style, without main's trailing colon) in
   the one-question view, single-page / form cards and OMR rows. Single-page cards also show
@@ -91,7 +93,7 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 
 ## Question palette
 - **Placement** (`QuestionModal.vue`, assessment): from 1280px (`matchMedia("(min-width:
-  1280px)")`) the palette is **docked** on the right as a 340px card, always open, between
+  1280px)")`) the palette is **docked** on the right as a 400px card (6 tiles a row), always open, between
   the full-width strip and footer. Below 1280px it is a **drawer** from the right, opened by
   ☰, with a dimmed backdrop; picking a question or End Test closes it. Narrowing past
   1280px closes it so the drawer doesn't pop up on its own. OMR's palette is always the
@@ -101,7 +103,7 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **Docked panel:** the legend is pinned to the bottom (`sticky bottom-0 z-10`; without the
   z-index the positioned tiles paint over it), and the instructions use `compact` sizing
   (`InstructionPage.vue`), because their `sm:`/`md:`/`bp-420:` sizes follow the window, not
-  the 340px panel.
+  the 400px panel.
 - One card per section (name, instructions, tiles).
 - One 44px tile per question with the number inside, filled by status. The current
   question has an outline ring and `aria-current="true"` (E2E tests check that).
