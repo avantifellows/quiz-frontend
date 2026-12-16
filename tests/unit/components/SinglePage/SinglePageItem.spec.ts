@@ -150,3 +150,41 @@ describe.each(["numerical-integer", "numerical-float"])(
     });
   }
 );
+
+describe("SinglePageItem.vue — question label", () => {
+  const options = [{ text: "A" }, { text: "B" }];
+  const mountItem = (props = {}) =>
+    mount(SinglePageItem, {
+      props: {
+        options,
+        questionType: "single-choice",
+        quizType: "assessment",
+        showFullText: true,
+        currentQuestionIndex: 2,
+        ...props,
+      },
+    });
+
+  it("labels a full question card 'Q.3' with the type below", () => {
+    const wrapper = mountItem();
+    expect(wrapper.find('[data-test="question-header-text"]').text()).toBe("Q.3");
+    expect(wrapper.find('[data-test="question-type"]').text()).toBe("Single Choice");
+  });
+
+  it("uses the custom question label when given", () => {
+    const wrapper = mountItem({ questionLabel: "5" });
+    expect(wrapper.find('[data-test="question-header-text"]').text()).toBe("Q.5");
+  });
+
+  it("shows no type line on forms", () => {
+    const wrapper = mountItem({ quizType: "form" });
+    expect(wrapper.find('[data-test="question-header-text"]').text()).toBe("Q.3");
+    expect(wrapper.find('[data-test="question-type"]').exists()).toBe(false);
+  });
+
+  it("labels an OMR row 'Q.3' with no type line", () => {
+    const wrapper = mountItem({ showFullText: false });
+    expect(wrapper.find('[data-test="question-header-text"]').text()).toBe("Q.3");
+    expect(wrapper.find('[data-test="question-type"]').exists()).toBe(false);
+  });
+});

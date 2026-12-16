@@ -1,5 +1,7 @@
 <template>
-  <div>
+  <!-- compact: shown inside the narrow docked palette (~290px) on a wide window, where the
+       viewport-based sizes (sm:/md:/bp-420:) would apply and squeeze the text -->
+  <div :class="{ 'instructions-compact': compact }">
     <h4 class="text-lg font-bold m-6">Test Paper Overview</h4>
     <!-- Table -->
     <table class="table-auto mx-auto md:mx-0 m-4">
@@ -21,7 +23,7 @@
       <tr>
         <th class="border-black border-1 text-left px-4 py-2">Duration</th>
         <td class="border-black border-1 px-4 py-2" data-test="quiz-time-limit">
-          {{ ($props.quizTimeLimit?.max || 0) / 60 }} minutes
+          {{ formattedDuration }}
         </td>
       </tr>
       <!-- row 4 -->
@@ -52,7 +54,7 @@
     <div v-if="isTestFST" data-test="test-fst">
       <h4 class="text-lg font-bold m-6">Test Paper Pattern</h4>
       <!-- Printing subjects extracted from questionSet.title -->
-      <p class="ml-6 mr-4 mb-2 text-justify">
+      <p class="ml-6 mr-4 mb-2">
         The following are the subjects in the test:
         <strong>
           <span v-for="(part, index) in subjectNames" :key="part">
@@ -86,7 +88,7 @@
       />
     </div>
     <div class="ml-11 mr-4">
-      <ol class="text-justify">
+      <ol>
         <li>{{ $t("generalInstructions.timerInfo") }}</li>
         <li>
           {{ $t("generalInstructions.paletteInfo") }}
@@ -100,23 +102,22 @@
         </li>
         <li v-if="!isOmrMode">
           {{ $t("generalInstructions.paletteSymbols") }}
-          <div class="flex flex-wrap mx-2 md:mx-4 my-2">
+          <div class="grid mx-2 md:mx-4 my-2">
             <div class="flex items-center my-2 md:mx-4">
               <Success></Success>
               <span class="ml-6 mr-6">{{ $t("generalInstructions.answered") }}</span>
             </div>
             <div class="flex items-center my-2 md:mx-4">
               <Error></Error>
-              <span class="ml-6 mr-6">{{ $t("generalInstructions.notVisited") }}</span>
+              <span class="ml-6 mr-6" data-test="legend-notAnswered">{{ $t("generalInstructions.notAnswered") }}</span>
             </div>
             <div class="flex items-center my-2 md:mx-4">
               <Neutral></Neutral>
-              <span class="ml-6 mr-6">{{ $t("generalInstructions.notAnswered") }}</span>
+              <span class="ml-6 mr-6" data-test="legend-notVisited">{{ $t("generalInstructions.notVisited") }}</span>
             </div>
-            <div class="relative flex items-center border border-violet-600 p-2 rounded-md my-2 md:mx-4 w-full">
-              <Review class="mr-2"></Review>
-              <span class="ml-6 mr-6">{{ $t("generalInstructions.markedForReview") }}</span>
-              <span class="bg-violet-800 text-white text-xs font-bold py-0.5 px-2 rounded-full">NEW</span>
+            <div class="flex items-center my-2 md:mx-4">
+              <Review></Review>
+              <span class="ml-6 mr-6" data-test="legend-markedForReview">{{ $t("generalInstructions.markedForReview") }}</span>
             </div>
           </div>
         </li>
@@ -126,18 +127,15 @@
 
     <h4 class="text-lg font-bold m-6">{{ $t("answeringQuestion.title") }}</h4>
     <div class="ml-11 mr-4">
-      <ol class="text-justify">
+      <ol>
         <li>
           {{ $t("answeringQuestion.procedureForMCQ") }}
-          <ol class="ml-7 list-[lower-alpha] text-justify">
+          <ol class="ml-7 list-[lower-alpha]">
             <li>{{ $t("answeringQuestion.selectAnswer") }}</li>
             <li>{{ $t("answeringQuestion.deselectAnswer") }}</li>
             <li>{{ $t("answeringQuestion.changeAnswer") }}</li>
             <li v-if="!isOmrMode">{{ $t("answeringQuestion.saveAnswer") }}</li>
-            <li class="relative border border-violet-600 p-2 rounded-md" v-if="!isOmrMode">
-              {{  $t("answeringQuestion.reviewQuestion") }}
-              <span class="bg-violet-800 text-white text-xs font-bold py-0.5 px-2 rounded-full">NEW</span>
-            </li>
+            <li v-if="!isOmrMode">{{ $t("answeringQuestion.reviewQuestion") }}</li>
           </ol>
         </li>
         <li v-if="!isOmrMode">{{ $t("answeringQuestion.changeAnsweredQuestion") }}</li>
@@ -146,7 +144,7 @@
     </div>
     <div class="mt-5 ml-6 mr-4 flex border-red-400 border-1 p-2" v-if="!isOmrMode">
       <div class="float-left text-red-400 pr-5 pl-3 text-xl font-bold">!</div>
-      <div class="float-right text-justify pr-2">
+      <div class="float-right pr-2">
         {{ $t("answeringQuestion.noteSaveAnswer") }}
       </div>
     </div>
@@ -179,6 +177,11 @@ export default defineComponent({
     Review
   },
   props: {
+    /** narrow-panel sizing for the docked palette (see the template comment) */
+    compact: {
+      type: Boolean,
+      default: false,
+    },
     title: {
       type: [null, String] as PropType<quizTitleType>,
       required: true,
@@ -218,6 +221,19 @@ export default defineComponent({
       currentLocale: locale.value,
     });
     const isTestFST = computed(() => props.testFormat == "full_syllabus_test");
+    /**
+     * time_limit.max is in seconds; show whole minutes plus any leftover seconds
+     * (e.g. 200 -> "3 minutes 20 seconds", not "3.3333333333333335 minutes")
+     */
+    const formattedDuration = computed(() => {
+      const totalSeconds = Math.round(props.quizTimeLimit?.max || 0);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const unit = (value: number, name: string) => `${value} ${name}${value == 1 ? "" : "s"}`;
+      if (seconds == 0) return unit(minutes, "minute");
+      if (minutes == 0) return unit(seconds, "second");
+      return `${unit(minutes, "minute")} ${unit(seconds, "second")}`;
+    });
 
     // to extract the questionSetTitles from questionSets (eg. Physics - Section A)
     const questionSetTitles = computed(() => {
@@ -281,6 +297,7 @@ export default defineComponent({
     };
 
     return {
+      formattedDuration,
       isTestFST,
       questionSetTitles,
       subjectNames,
@@ -294,3 +311,63 @@ export default defineComponent({
   },
 });
 </script>
+
+<style scoped>
+/* Narrow-panel sizing for the docked palette. These override the page's margin / size
+   utilities, which are tuned for a full-width instructions page. */
+.instructions-compact {
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+}
+.instructions-compact h4 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+.instructions-compact > div.flex.justify-between {
+  margin: 1.25rem 0 0.5rem;
+}
+.instructions-compact > div.flex.justify-between h4 {
+  margin: 0;
+}
+.instructions-compact table {
+  margin: 0.5rem 0;
+  width: 100%;
+}
+.instructions-compact th,
+.instructions-compact td {
+  padding: 0.375rem 0.5rem;
+}
+.instructions-compact .ml-11 {
+  margin-left: 1.25rem;
+  margin-right: 0;
+}
+.instructions-compact p.ml-6,
+.instructions-compact div.mt-5.ml-6 {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact li.ml-7 {
+  margin-left: 1rem;
+}
+.instructions-compact div.ml-12 {
+  margin-left: 1rem;
+  margin-right: 0;
+}
+/* palette legend: small swatches, label right next to them */
+.instructions-compact .grid.my-2 {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact .grid.my-2 > div {
+  margin-left: 0;
+  margin-right: 0;
+}
+.instructions-compact .grid.my-2 span.ml-6 {
+  margin-left: 0.75rem;
+  margin-right: 0;
+}
+.instructions-compact :deep([data-test="quizInProgressIcon"]) {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+</style>
