@@ -46,7 +46,8 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   or, when docked, on the strip above it (`QuestionModal.vue`), the OMR content
   (`SinglePageModal.vue`), and `top-[52px] lg:top-[60px]` on the palette drawer and its
   backdrop. Change them together.
-- **Timer:** soft grey (`bg-gray-100`); soft red (`bg-red-100 text-red-700`) under the
+- **Header colour:** light grey (`bg-gray-100`), the same as the footer.
+- **Timer:** a white box (`bg-white`, thin border); soft red (`bg-red-100 text-red-700`) under the
   warning limit (3 minutes). `tabular-nums` so the digits don't jitter.
 - **Context strip:** test name (ellipsis) + `ID: …` (never truncated) at the top of the
   question area. It scrolls with the question, so the header stays one row. Assessment:
@@ -57,6 +58,11 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **Question width:** the question content (below the strip) is capped so lines stay
   readable: `max-w-4xl` and centred (like OMR) below 1280px; beside the docked palette it
   starts at the left under the strip and may grow to `max-w-6xl`, so no space is wasted.
+- **Question card:** from 640px the question sits in a white card on the light-grey
+  (`gray-100`) page, like the docked palette. Phones get no card (plain white, as before):
+  a card around the already-bordered options was too many borders on a small screen. Beside the docked palette the card itself fills the space up to
+  the palette (a constant 16px gap at every width) and only its content is capped; capping
+  the card made the gap grow on wide windows.
 - **Question meta** (`Body.vue`), as in NTA's practice app:
   `Q.1 · Physics` (number bold, section black), and below it the type ("Single Choice",
   small and grey) followed by **one status chip**. (The chip used to sit at the right end of
@@ -127,3 +133,9 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 ## Quiz data
 - `time_limit.max` is in **seconds**. The instructions table shows it as minutes plus
   leftover seconds ("3 minutes 20 seconds"), never a fraction.
+
+## Option buttons
+- Selected radios / checkboxes use the theme orange: `accent-primary` (#F78000) in the
+  one-question view (`Body.vue`), `accent-color: #F78000` inline in single-page / OMR
+  (`SinglePageItem.vue`, from main). jsdom drops the inline property, so unit tests check the
+  class.

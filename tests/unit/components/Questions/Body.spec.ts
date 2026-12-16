@@ -1085,5 +1085,28 @@ describe("Body.vue", () => {
       const wrapper = mountAssessment({ quizType: "homework" });
       expect(wrapper.find('[data-test="context-strip"]').exists()).toBe(false);
     });
+
+    it("puts the question in a card that is a card only from 640px (no border on phones)", () => {
+      const card = mountAssessment().find('[data-test="question-card"]');
+      expect(card.exists()).toBe(true);
+      expect(card.classes()).toEqual(expect.arrayContaining(["sm:border", "sm:rounded-xl", "sm:shadow-sm"]));
+      expect(card.classes()).not.toContain("border");
+    });
+
+    it("caps and centres the card, except beside the docked palette where it fills the row", () => {
+      const centred = mountAssessment().find('[data-test="question-card"]');
+      expect(centred.classes()).toEqual(expect.arrayContaining(["max-w-4xl", "mx-auto"]));
+
+      const docked = mountAssessment({ isPaletteDocked: true }).find('[data-test="question-card"]');
+      expect(docked.classes()).not.toContain("max-w-4xl");
+      // the content inside the card is capped instead
+      expect(docked.find(".max-w-6xl").exists()).toBe(true);
+    });
+
+    it("shows selected options in the Avanti orange, like single-page mode", () => {
+      const wrapper = mountAssessment({ options: [{ text: "A" }, { text: "B" }] });
+      // accent-primary = the theme orange (#F78000)
+      expect(wrapper.find('[data-test="optionSelector-0"]').classes()).toContain("accent-primary");
+    });
   });
 });

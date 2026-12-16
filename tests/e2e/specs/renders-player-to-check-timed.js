@@ -138,13 +138,10 @@ describe("Player for Assessment Timed quizzes", () => {
           });
       });
 
-      it("countdown timer background should be gray when time remaining more than warning time", () => {
+      it("countdown timer is a white box when time remaining is more than the warning time", () => {
         // warning time limit is 3 minutes (180 seconds)
-        // normal style: soft grey tint
-        cy.get(`[data-test="countdownTimer"`).should(
-          "have.class",
-          "bg-gray-100"
-        );
+        // normal style: white box on the light-grey header
+        cy.get(`[data-test="countdownTimer"`).should("have.class", "bg-white");
       });
 
       it("time remaining should be displayed in hh:mm:ss format", () => {

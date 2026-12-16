@@ -1,8 +1,7 @@
 <template>
   <div
     ref="mathJaxRoot"
-    class="question-scroll flex h-full overflow-y-auto"
-    :class="{ 'bg-gray-50': isPaletteVisible }"
+    class="question-scroll flex h-full overflow-y-auto bg-white sm:bg-gray-100"
   >
     <div class="question-scroll overflow-y-auto flex flex-col w-full">
       <!-- context strip: test name + student ID; scrolls away with the question
@@ -18,7 +17,17 @@
       <!-- question content: capped so lines stay readable. Centred like OMR, except beside the
            docked palette, where it starts at the left (under the title strip) and may be wider,
            so the space left of the question isn't wasted. -->
-      <div class="w-full" :class="isPaletteDocked ? 'max-w-6xl' : 'max-w-4xl mx-auto'">
+      <!-- the question sits in a white card on the light-grey page (like the docked palette);
+           not on phones (< 640px), where a card around the bordered options was too many borders -->
+      <div class="sm:px-4 sm:py-3 lg:py-4">
+      <!-- Beside the docked palette the card fills the space up to the palette (a constant 16px
+           gap) and only its content is capped; otherwise the card itself is capped and centred. -->
+      <div
+        class="w-full pb-4 bg-white sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-sm"
+        :class="{ 'max-w-4xl mx-auto': !isPaletteDocked }"
+        data-test="question-card"
+      >
+      <div :class="{ 'max-w-6xl': isPaletteDocked }">
       <!-- question meta:
              Q.1 · Physics
              Single Choice  [STATUS]
@@ -111,7 +120,7 @@
                   <input
                     :type="optionInputType"
                     name="option"
-                    class="place-self-center text-primary focus:ring-0 disabled:cursor-not-allowed"
+                    class="place-self-center text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                     style="box-shadow: none"
                     @click="selectOption(optionIndex)"
                     :checked="isOptionMarked(optionIndex)"
@@ -252,7 +261,7 @@
                           :id="`${rowIndex}-${columnIndex}`"
                           :name="`${rowIndex}-${columnIndex}`"
                           :value="`${columnIndex}`"
-                          class="mx-auto text-primary focus:ring-0 disabled:cursor-not-allowed"
+                          class="mx-auto text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                           :disabled="isAnswerDisabled"
                           :class="
                             optionBackgroundClass(
@@ -321,7 +330,7 @@
                       type="radio"
                       :name="`matrix-rating-single-${currentQuestionIndex}`"
                       :value="optionIndex"
-                      class="h-5 w-5 text-primary focus:ring-0 disabled:cursor-not-allowed"
+                      class="h-5 w-5 text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                       :disabled="isAnswerDisabled"
                       style="box-shadow: none"
                       @click="selectMatrixOption(singleRowMatrixRatingKey, optionIndex)"
@@ -368,7 +377,7 @@
                         type="radio"
                         :name="`matrix-rating-${rowIndex}`"
                         :value="optionIndex"
-                        class="text-primary focus:ring-0 disabled:cursor-not-allowed"
+                        class="text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                         :disabled="isAnswerDisabled"
                         style="box-shadow: none"
                         @click="selectMatrixOption(row, optionIndex)"
@@ -399,7 +408,7 @@
                       type="radio"
                       :name="`matrix-rating-${rowIndex}`"
                       :value="optionIndex"
-                      class="mt-1 text-primary focus:ring-0 disabled:cursor-not-allowed"
+                      class="mt-1 text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                       :disabled="isAnswerDisabled"
                       style="box-shadow: none"
                       @click="selectMatrixOption(row, optionIndex)"
@@ -592,6 +601,8 @@
           data-test="solution-text"
           v-html="solutionText"
         ></p>
+      </div>
+      </div>
       </div>
       </div>
     </div>

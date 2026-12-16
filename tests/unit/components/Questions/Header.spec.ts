@@ -22,10 +22,20 @@ describe("Basic tests on Header", () => {
     const wrapper = mount(Header, {
       props: { hasTimeLimit: true, warningTimeLimit: 3, timeRemaining: 600 },
     });
-    expect(wrapper.find('[data-test="countdownTimer"]').classes()).toContain("bg-gray-100");
+    // a white box on the light-grey header
+    expect(wrapper.find('[data-test="countdownTimer"]').classes()).toContain("bg-white");
     await wrapper.setProps({ timeRemaining: 179 });
     expect(wrapper.find('[data-test="countdownTimer"]').classes()).toContain("bg-red-100");
     expect(wrapper.find('[data-test="countdownTimer"]').text()).toBe("00:02:59");
+  });
+
+  it("is a light-grey bar, like the footer", () => {
+    expect(mount(Header).find("div").classes()).toContain("bg-gray-100");
+  });
+
+  it("hides the palette button when the palette is docked", () => {
+    const docked = mount(Header, { props: { isPaletteDocked: true } });
+    expect(docked.find('[data-test="togglePaletteButton"]').exists()).toBe(false);
   });
 
   it("hides the title and ID instead of showing \"no data\" when they are missing", () => {

@@ -27,7 +27,7 @@
       data-test="infoBar"
     />
     <div
-      class="scroll-container flex flex-col grow bg-white w-full justify-between overflow-hidden"
+      class="scroll-container flex flex-col grow bg-white sm:bg-gray-100 w-full justify-between overflow-hidden"
     >
       <!-- Docked layout (>= 1280px): the title / ID strip and the footer span the full width;
            between them, the question (left) and the palette card (right) sit side by side.

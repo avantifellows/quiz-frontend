@@ -1,9 +1,10 @@
 <template>
-  <!-- One fixed row, everything on the right: timer, End Test, then the palette (☰) button.
+  <!-- One fixed light-grey row (same grey as the footer), everything on the right: timer,
+       End Test, then the palette (☰) button.
        52px on phones, 60px from lg. QuestionModal, SinglePageModal and the palette are offset
        by this height. The test name and ID are in a context strip at the top of the question area. -->
   <div
-    class="fixed top-0 left-0 w-full z-20 flex items-center gap-2 lg:gap-3 h-[52px] lg:h-[60px] px-3 lg:px-6 bg-white border-b border-gray-200"
+    class="fixed top-0 left-0 w-full z-20 flex items-center gap-2 lg:gap-3 h-[52px] lg:h-[60px] px-3 lg:px-6 bg-gray-100 border-b border-gray-200"
   >
     <!-- toggle omr button (currently never shown) -->
     <icon-button
@@ -117,9 +118,10 @@ export default defineComponent({
         "shrink-0 h-11 px-3.5 lg:px-[18px] rounded-[10px] bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:pointer-events-none",
       localIsPaletteVisible: props.isPaletteVisible,
       countdownTimerNormal:
-        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-gray-100 text-gray-900 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
+        // white box on the light-grey header
+        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-white border border-gray-200 text-gray-900 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
       countdownTimerAlert:
-        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-red-100 text-red-700 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
+        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-red-100 border border-red-200 text-red-700 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
       timeRemaining: props.timeRemaining
     });
     const isSmallScreen = ref(false);
