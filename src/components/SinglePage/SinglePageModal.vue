@@ -29,7 +29,7 @@
               </div>
               <div v-for="(questionSetState, index) in questionSetStates" :key="index" class="space-y-2 pb-[56px]"
                 v-show="!isSetPaginationEnabled || index === currentSetPageIndex">
-                <div v-if="questionSetState.title" class="bg-gray-300">
+                <div v-if="questionSetState.title" class="bg-gray-100">
                   <p :class="titleTextClass" :data-test="`questionSetTitle-${index}`">{{ questionSetState.title }}</p>
                 </div>
                 <p :class="instructionTextClass" v-html="questionSetState.instructionText"
@@ -302,7 +302,7 @@ export default defineComponent({
       instructionTextClass:
         "text-lg sm:text-xl text-base mx-4 m-2 leading-tight whitespace-pre-wrap text-slate-500",
       titleTextClass:
-        "text-lg sm:text-xl text-base mx-4 py-2 font-medium leading-tight whitespace-pre-wrap bg-gray-300",
+        "text-lg sm:text-xl text-base mx-4 py-2 font-medium leading-tight whitespace-pre-wrap bg-gray-100",
       currentSetPageIndex: 0, // index of the question set currently shown when forms are paginated by set
     })
 
