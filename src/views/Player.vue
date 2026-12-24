@@ -238,12 +238,13 @@ import {
   EndTestSummaryVariant
 } from "../types";
 import { useToast, POSITION, TYPE } from "vue-toastification"
-import clonedeep from "lodash.clonedeep";
 import { dismissGuidanceToasts } from "../services/Functional/GuidanceToasts";
 import { buildHeartbeatAnswerUpdates, isRetryableSaveFailure, isSentAnswerCurrent } from "../services/Functional/UnsavedAnswers";
 import BaseIcon from "../components/UI/Icons/BaseIcon.vue";
 import IconButton from "../components/UI/Buttons/IconButton.vue";
 import OrganizationAPIService from "../services/API/Organization";
+
+const clonedeep = require("lodash.clonedeep");
 
 export default defineComponent({
   name: "Player",
