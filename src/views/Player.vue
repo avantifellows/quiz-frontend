@@ -1185,8 +1185,7 @@ export default defineComponent({
     }
 
     // exam: full columns; omr: reduced columns (no marked-for-review / not-visited).
-    // Homework never reaches the summary: it has no End Test button and ends itself
-    // after the last question.
+    // Homework and forms never reach the summary (see requestEndTest).
     const endTestSummaryVariant = computed<EndTestSummaryVariant>(() => {
       if (isOmrMode.value || props.singlePageMode) return "omr";
       return "exam";
@@ -1200,10 +1199,11 @@ export default defineComponent({
       computeEndTestBuckets(state.responses, endTestSummaryVariant.value === "omr")
     );
 
-    // Called on End-Test click. Forms keep their own confirmation (in SinglePageModal)
-    // and an already-ended quiz just reopens the scorecard, so both bypass the modal.
+    // Called on End-Test click. Forms and single-page homework keep their own confirmation
+    // (in SinglePageModal) and an already-ended quiz just reopens the scorecard, so they
+    // all bypass the modal.
     function requestEndTest() {
-      if (state.hasQuizEnded || isFormQuiz.value) {
+      if (state.hasQuizEnded || !isQuizAssessment.value) {
         endTest();
         return;
       }

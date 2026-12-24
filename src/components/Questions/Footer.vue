@@ -211,7 +211,8 @@ export default defineComponent({
       "border-violet-300 bg-violet-50 hover:bg-violet-100",
     ]);
     const saveAndNextButtonClass = ref([
-      "relative flex-none sm:min-w-[10rem] h-11 px-2.5 bp-360:px-3 sm:px-[22px] rounded-[10px] gap-2",
+      // the wide sizes start at md, not sm: with the long review label the row overflowed at 640px
+      "relative flex-none md:min-w-[10rem] h-11 px-2.5 bp-360:px-3 md:px-[22px] rounded-[10px] gap-2",
       "bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed",
     ]);
     const clearButtonTitleConfig = ref({

@@ -64,7 +64,6 @@
         :isAnswerSubmitted="isAnswerSubmitted"
         :isMarkedForReview="isMarkedForReview"
         :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
-        :isPaletteVisible="isPaletteVisible && !isPaletteDocked"
         :showContextStrip="!isPaletteDocked"
         :isPaletteDocked="isPaletteDocked"
         :isDraftAnswerCleared="isDraftAnswerCleared"

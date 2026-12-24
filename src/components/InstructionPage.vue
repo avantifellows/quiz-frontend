@@ -1,5 +1,5 @@
 <template>
-  <!-- compact: shown inside the narrow docked palette (~290px) on a wide window, where the
+  <!-- compact: shown inside the narrow docked palette (400px) on a wide window, where the
        viewport-based sizes (sm:/md:/bp-420:) would apply and squeeze the text -->
   <div :class="{ 'instructions-compact': compact }">
     <h4 class="text-lg font-bold m-6">Test Paper Overview</h4>

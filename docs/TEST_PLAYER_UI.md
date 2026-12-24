@@ -37,6 +37,8 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   "You can attempt up to N questions."
 - Homework has no header, so no End Test button and no summary; it ends itself after the
   last question. Forms are unchanged.
+  Single-page homework (`singlePageMode=true`) has a Submit button with the same two-click
+  toast as forms.
 
 ## Header, context strip and question meta
 - **Header** (`Header.vue`, assessment and OMR): one fixed row, `h-[52px]` on phones and
@@ -97,7 +99,8 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **While saving**, the spinner lies over the (transparent) "Save & Next" label instead of beside
   it, so the button keeps its width. Beside it, the row overflowed at 360px. Check the saving
   state too after a footer change.
-- From 640px: "Mark For Review & Next", Save & Next `min-w-[10rem]`. The label switch uses
+- From 640px: "Mark For Review & Next"; Save & Next gets `min-w-[10rem]` from 768px (at 640px
+  the row overflowed). The label switch uses
   `matchMedia("(max-width: 639px)")` to match the `sm:` classes.
 
 ## Question palette

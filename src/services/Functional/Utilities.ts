@@ -27,9 +27,6 @@ export function computeEndTestBuckets(
   return { total, answered, notAnswered, markedForReview, notVisited };
 }
 
-/**
- * custom logic for deciding when the screen is considered to be in portrait mode
- */
 /** The label shown under the question number, e.g. "Single Choice" (empty for unknown types). */
 const QUESTION_TYPE_LABELS = new Map<string, string>([
   [questionType.SINGLE_CHOICE, questionTypeHeaderText.SINGLE_CHOICE],
@@ -47,6 +44,9 @@ export function questionTypeLabelFor(type: string): string {
   return QUESTION_TYPE_LABELS.get(type) || "";
 }
 
+/**
+ * custom logic for deciding when the screen is considered to be in portrait mode
+ */
 export function isScreenPortrait() {
   if (screen.availHeight > 0.8 * screen.availWidth) return true;
   return false;

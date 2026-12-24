@@ -751,7 +751,6 @@ export default defineComponent({
       default: false,
       type: Boolean,
     },
-    /** whether the question palette is visible */
     /** false when QuestionModal draws the strip itself, above the docked palette layout */
     showContextStrip: {
       type: Boolean,
@@ -759,10 +758,6 @@ export default defineComponent({
     },
     /** the palette is docked beside the question (wide screens) */
     isPaletteDocked: {
-      type: Boolean,
-      default: false,
-    },
-    isPaletteVisible: {
       type: Boolean,
       default: false,
     },

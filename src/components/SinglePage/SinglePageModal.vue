@@ -433,10 +433,9 @@ export default defineComponent({
     }
 
     function endTest() {
-      // Forms keep the original two-click toast confirmation. Assessments/OMR are
-      // confirmed by the EndTestSummaryModal in Player.vue, so they emit directly.
-      const isForm = props.quizType === "form";
-      if (isForm && !props.hasQuizEnded && state.hasEndTestBeenClickedOnce) {
+      // Forms and homework keep the original two-click toast confirmation. Assessments/OMR
+      // are confirmed by the EndTestSummaryModal in Player.vue, so they emit directly.
+      if (!isQuizAssessment.value && !props.hasQuizEnded && state.hasEndTestBeenClickedOnce) {
         // count only currently-visible questions, so conditionally-hidden ones don't inflate
         // the denominator (for non-conditional quizzes every question is visible => unchanged)
         const visibility = questionVisibility.value;
@@ -447,9 +446,8 @@ export default defineComponent({
           totalVisibleQuestions += 1;
           if (response.answer != null) attemptedQuestions += 1;
         });
-        const buttonName = isQuizAssessment.value ? "End Test" : "Submit";
         state.toast.success(
-          `You have answered ${attemptedQuestions} out of ${totalVisibleQuestions} questions. Please verify your responses and click ${buttonName} button again to make final submission.`,
+          `You have answered ${attemptedQuestions} out of ${totalVisibleQuestions} questions. Please verify your responses and click Submit button again to make final submission.`,
           {
             position: POSITION.TOP_CENTER,
             timeout: 5000,
