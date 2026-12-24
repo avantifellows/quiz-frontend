@@ -36,7 +36,8 @@
                   :data-test="`questionSetInstruction-${index}`"></p>
                 <div class="mt-4 space-y-4">
                   <!-- it is being stopping endbutton make sur eu -->
-                  <template v-for="(questionState, qindex) in questionSetState.paletteItems" :key="questionState.index">
+                  <template v-for="(questionState, qindex) in questionSetState.paletteItems"
+                    :key="`${questionState.index}-${itemResetCounts[questionState.index] ?? 0}`">
                   <SinglePageItem v-if="questionVisibility[questionState.index]" :class="{ 'mt-4': qindex == 0 }"
                 :options="$props.questions[questionState.index].options"
                 :correctAnswer="$props.questions[questionState.index].correct_answer"
@@ -295,6 +296,7 @@ export default defineComponent({
       previousLocalResponses: [] as SubmittedResponse[], // local copy of previous responses to each question
       isPortrait: true,
       draftResponses: [] as DraftResponse[], // stores the options selected by the user but not yet submitted
+      itemResetCounts: {} as Record<number, number>, // bumped to redraw a question whose answer was put back
       toast: useToast(),
       isDraftAnswerCleared: false, // whether the draft answer has been cleared but not yet submitted
       isPaletteVisible: false, // whether the question palette is visible
@@ -369,6 +371,20 @@ export default defineComponent({
         context.emit("update:previousOmrResponses", newValue)
       },
       { deep: true }
+    )
+
+    // The player swaps in the previous response when the server refuses an answer. An item only
+    // reads its answer when it is created, so redraw it: otherwise the bubble stays filled for
+    // an answer that is not held.
+    watch(
+      () => state.localResponses.slice(),
+      (responses, oldResponses) => {
+        responses.forEach((response, idx) => {
+          if (oldResponses[idx] == null || response === oldResponses[idx]) return;
+          state.draftResponses[idx] = clonedeep(response.answer);
+          state.itemResetCounts[idx] = (state.itemResetCounts[idx] ?? 0) + 1;
+        });
+      }
     )
 
     /**
