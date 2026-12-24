@@ -4,9 +4,17 @@
     <div v-if="showFullText" class="flex flex-col w-full max-w-4xl mx-auto p-6 my-4 bg-white shadow-sm" :class="{ 'border-b': true, 'md:border md:rounded-lg': true }">
       <!-- Question header with number and text -->
       <div class="mb-4">
-        <p class="text-lg md:text-xl font-bold mb-2" data-test="question-header-text">
+        <!-- same as the one-question view (Body.vue): number in bold, type small and grey below;
+             no section name (the section bar is just above) and no status chip -->
+        <p
+          class="m-0 text-base lg:text-lg font-bold text-gray-900 leading-tight"
+          :class="{ 'mb-3': !showQuestionTypeLine }"
+          data-test="question-header-text"
+        >
           {{ questionHeaderText }}
         </p>
+        <!-- not on forms: "Single Choice" adds nothing to a survey question -->
+        <p v-if="showQuestionTypeLine" class="m-0 mt-1 mb-3 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
         <div v-if="questionText" class="text-base md:text-lg mb-2 leading-relaxed whitespace-pre-wrap" v-lazy-images>
           <span v-html="questionText"></span>
           <span v-if="isRequiredQuestion" class="ml-1 text-red-600 font-bold" aria-label="Required question">*</span>
@@ -566,10 +574,10 @@
 
     <!-- Bubble/OMR mode layout (original) -->
     <div v-else class="flex flex-row w-full">
-      <!-- question number and type information-->
-      <div class="basis-3/12">
+      <!-- question number; a fixed-width column on wider screens so it sits next to its options -->
+      <div class="basis-3/12 md:basis-auto md:w-28 md:shrink-0">
         <p
-          :class="questionHeaderTextClass"
+          :class="omrQuestionLabelClass"
           data-test="question-header-text"
           v-html="questionHeaderText"
         ></p>
@@ -996,6 +1004,7 @@ import {
   answerOptionIndices,
   isMinusSignMisplaced,
   numericalAnswerValue,
+  questionTypeLabelFor,
   sanitizeNumericalAnswer,
 } from "@/services/Functional/Utilities";
 import { lazyLoadImages } from "@/directives/lazyLoadImages";
@@ -1137,6 +1146,9 @@ export default defineComponent({
       disabledOptionClass: "bg-gray-200",
       questionHeaderTextClass:
         "text-lg md:text-xl lg:text-2xl mx-2 md:mx-10 py-6 text-center leading-tight whitespace-pre-wrap",
+      // OMR rows: the label sits right next to its options on wider screens
+      omrQuestionLabelClass:
+        "text-base lg:text-lg font-bold text-gray-900 mx-2 py-6 text-center md:text-right leading-tight whitespace-pre-wrap",
       questionTextClass:
         "text-lg md:text-xl lg:text-2xl mx-4 mt-6 m-2 font-bold leading-tight whitespace-pre-wrap",
       optionTextClass:
@@ -1598,9 +1610,12 @@ export default defineComponent({
       }
     }
 
+    /** "Q.1", as in the one-question view (main showed "Q.1: ") */
     const questionHeaderText = computed(() => {
-      return `Q.${props.questionLabel ?? props.currentQuestionIndex + 1}: `;
+      return `Q.${props.questionLabel ?? props.currentQuestionIndex + 1}`;
     });
+    const questionTypeLabel = computed(() => questionTypeLabelFor(props.questionType));
+    const showQuestionTypeLine = computed(() => !isFormQuiz.value && questionTypeLabel.value !== "");
 
     // styling class for the question image and loading spinner containers
     const questionImageAreaClass = computed(() => ({
@@ -1799,7 +1814,7 @@ export default defineComponent({
           (isAnswerSubmitted.value && !props.isGradedQuestion) ||
           (isQuizAssessment.value && !props.hasQuizEnded),
       },
-      "h-12 px-4 placeholder-gray-400 focus:border-gray-200 focus:ring-primary disabled:cursor-not-allowed",
+      "h-16 bp-500:h-12 resize-none overflow-hidden px-4 placeholder-gray-400 focus:border-gray-200 focus:ring-primary disabled:cursor-not-allowed",
     ]);
 
     /**
@@ -1929,6 +1944,8 @@ export default defineComponent({
       ...toRefs(state),
       mathJaxRoot,
       questionHeaderText,
+      questionTypeLabel,
+      showQuestionTypeLine,
       optionBackgroundClass,
       isOptionMarked,
       isOtherOptionWithTextBox,

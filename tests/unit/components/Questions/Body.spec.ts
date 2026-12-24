@@ -37,9 +37,9 @@ describe("Body.vue", () => {
       expect(wrapper.find('[data-test="question-index-type"]').isVisible())
     });
 
-    it("Check if the Question subject and section is visible", () => {
+    it("Check if the Question number is visible", () => {
       const wrapper = mount(Body)
-      expect(wrapper.find('[data-test="question-subject-section"]').isVisible())
+      expect(wrapper.find('[data-test="question-number"]').isVisible())
     });
   });
 
@@ -1011,5 +1011,102 @@ describe("Body.vue", () => {
     expect((box.element as HTMLTextAreaElement).value).toBe("-35");
     const emitted = wrapper.emitted("numerical-answer-entered") || [];
     expect(emitted[emitted.length - 1]).toEqual([-35]);
+  });
+
+  describe("context strip, meta row and status (assessment)", () => {
+    const mountAssessment = (props = {}) =>
+      mount(Body, {
+        props: {
+          quizType: "assessment",
+          title: "JEE Main Mock Test 3",
+          displayId: "20185600341",
+          questionType: "single-choice",
+          currentQuestionIndex: 0,
+          questionSetTitle: "Physics",
+          ...props,
+        },
+      });
+
+    it("shows the test name and the full ID above the question", () => {
+      const wrapper = mountAssessment();
+      expect(wrapper.find('[data-test="context-strip"]').exists()).toBe(true);
+      expect(wrapper.find('[data-test="test-name"]').text()).toBe("JEE Main Mock Test 3");
+      expect(wrapper.find('[data-test="user-id"]').text()).toBe("ID: 20185600341");
+    });
+
+    it("falls back to the user id when there is no display id", () => {
+      const wrapper = mountAssessment({ displayId: "", userId: "test_student" });
+      expect(wrapper.find('[data-test="user-id"]').text()).toBe("ID: test_student");
+    });
+
+    it("labels the question 'Q.1 · Physics' with the type on the line below", () => {
+      const wrapper = mountAssessment();
+      expect(wrapper.find('[data-test="question-number"]').text()).toBe("Q.1");
+      expect(wrapper.find('[data-test="question-subject-section"]').text()).toBe("Physics");
+      expect(wrapper.find('[data-test="question-type"]').text()).toBe("Single Choice");
+    });
+
+    it("shows the answer status above the question text", () => {
+      const wrapper = mountAssessment();
+      const html = wrapper.html();
+      expect(wrapper.find('[data-test="question-status"]').text()).toBe("NOT ANSWERED");
+      expect(html.indexOf('data-test="question-status"')).toBeLessThan(html.indexOf('data-test="text"'));
+    });
+
+    it("shows a single status chip: answered, or marked for review", () => {
+      const answered = mountAssessment({ isAnswerSubmitted: true });
+      expect(answered.findAll('[data-test="question-status"]')).toHaveLength(1);
+      expect(answered.find('[data-test="question-status"]').text()).toBe("ANSWERED");
+
+      const marked = mountAssessment({ isMarkedForReview: true });
+      expect(marked.findAll('[data-test="question-status"]')).toHaveLength(1);
+      expect(marked.find('[data-test="question-status"]').text()).toBe("MARKED FOR REVIEW");
+    });
+
+    it("hides the status chip once the test has ended", () => {
+      const wrapper = mountAssessment({ hasQuizEnded: true });
+      expect(wrapper.find('[data-test="question-status"]').exists()).toBe(false);
+    });
+
+    it("shows the total instead of a chip for homework, and no section", () => {
+      const wrapper = mountAssessment({ quizType: "homework", numQuestions: 12 });
+      expect(wrapper.find('[data-test="question-status"]').exists()).toBe(false);
+      expect(wrapper.find('[data-test="question-subject-section"]').exists()).toBe(false);
+      expect(wrapper.find('[data-test="question-total"]').text()).toBe("Total Questions: 12");
+    });
+
+    it("shows a form's section but no type line", () => {
+      const wrapper = mountAssessment({ quizType: "form", questionSetTitle: "About you" });
+      expect(wrapper.find('[data-test="question-subject-section"]').text()).toBe("About you");
+      expect(wrapper.find('[data-test="question-type"]').exists()).toBe(false);
+    });
+
+    it("does not show the strip for homework (InfoBar shows it there)", () => {
+      const wrapper = mountAssessment({ quizType: "homework" });
+      expect(wrapper.find('[data-test="context-strip"]').exists()).toBe(false);
+    });
+
+    it("puts the question in a card that is a card only from 640px (no border on phones)", () => {
+      const card = mountAssessment().find('[data-test="question-card"]');
+      expect(card.exists()).toBe(true);
+      expect(card.classes()).toEqual(expect.arrayContaining(["sm:border", "sm:rounded-xl", "sm:shadow-sm"]));
+      expect(card.classes()).not.toContain("border");
+    });
+
+    it("caps and centres the card, except beside the docked palette where it fills the row", () => {
+      const centred = mountAssessment().find('[data-test="question-card"]');
+      expect(centred.classes()).toEqual(expect.arrayContaining(["max-w-4xl", "mx-auto"]));
+
+      const docked = mountAssessment({ isPaletteDocked: true }).find('[data-test="question-card"]');
+      expect(docked.classes()).not.toContain("max-w-4xl");
+      // the content inside the card is capped instead
+      expect(docked.find(".max-w-6xl").exists()).toBe(true);
+    });
+
+    it("shows selected options in the Avanti orange, like single-page mode", () => {
+      const wrapper = mountAssessment({ options: [{ text: "A" }, { text: "B" }] });
+      // accent-primary = the theme orange (#F78000)
+      expect(wrapper.find('[data-test="optionSelector-0"]').classes()).toContain("accent-primary");
+    });
   });
 });

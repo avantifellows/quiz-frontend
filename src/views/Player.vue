@@ -78,7 +78,8 @@
         v-model:responses="responses"
         v-model:previousOmrResponses="previousOmrResponses"
         @submit-omr-question="submitOmrQuestion"
-        @end-test="endTest"
+        @end-test="requestEndTest"
+        @end-test-by-time="endTestByTime"
         data-test="single-page-modal"
         v-if="isQuestionShown && (isOmrMode || isSinglePageMode)"
       ></SinglePageModal>
@@ -114,11 +115,22 @@
         v-model:previousResponse="previousResponse"
         @submit-question="submitQuestion"
         @update-review-status="updateQuestionResponse"
-        @end-test="endTest"
+        @end-test="requestEndTest"
+        @end-test-by-time="endTestByTime"
         @fetch-question-bucket="fetchQuestionBucket"
         v-if="isQuestionShown && !isOmrMode && !isSinglePageMode"
         data-test="modal"
       ></QuestionModal>
+
+      <EndTestSummaryModal
+        :show="showEndTestSummary"
+        :variant="endTestSummaryVariant"
+        :buckets="endTestBuckets"
+        :maxQuestionsAllowedToAttempt="maxQuestionsAllowedToAttempt"
+        :isProcessing="isSessionAnswerRequestProcessing"
+        @confirm="onEndTestConfirm"
+        @cancel="showEndTestSummary = false"
+      ></EndTestSummaryModal>
 
       <div
         v-if="isComputingScore"
@@ -192,7 +204,8 @@ import QuestionModal from "../components/Questions/QuestionModal.vue";
 import SinglePageModal from "../components/SinglePage/SinglePageModal.vue"
 import Splash from "../components/Splash.vue";
 import Scorecard from "../components/Scorecard.vue";
-import { resetConfetti, isQuestionAnswerCorrect, isQuestionFetched, createQuestionBuckets, isQuestionResponseComplete, computeQuestionVisibility, computeQuestionLabels, answerToSubmit, shouldForceSinglePageMode } from "../services/Functional/Utilities";
+import EndTestSummaryModal from "../components/EndTestSummaryModal.vue";
+import { resetConfetti, isQuestionAnswerCorrect, isQuestionFetched, createQuestionBuckets, isQuestionResponseComplete, computeQuestionVisibility, computeQuestionLabels, answerToSubmit, shouldForceSinglePageMode, computeEndTestBuckets } from "../services/Functional/Utilities";
 import QuizAPIService from "../services/API/Quiz";
 import FormAPIService from "../services/API/Form";
 import SessionAPIService from "../services/API/Session";
@@ -220,9 +233,12 @@ import {
   QuestionSetMetric,
   QuestionSetMetricPayload,
   SessionMetricsPayload,
-  DisplayIdType
+  DisplayIdType,
+  EndTestBuckets,
+  EndTestSummaryVariant
 } from "../types";
 import { useToast, POSITION } from "vue-toastification"
+import { dismissGuidanceToasts } from "../services/Functional/GuidanceToasts";
 import BaseIcon from "../components/UI/Icons/BaseIcon.vue";
 import IconButton from "../components/UI/Buttons/IconButton.vue";
 import OrganizationAPIService from "../services/API/Organization";
@@ -235,7 +251,8 @@ export default defineComponent({
     QuestionModal,
     Scorecard,
     BaseIcon,
-    SinglePageModal
+    SinglePageModal,
+    EndTestSummaryModal
   },
   props: {
     quizId: {
@@ -318,6 +335,7 @@ export default defineComponent({
       marksScored: 0,
       maxMarks: 0, // maximum marks that can be scored
       isScorecardShown: false, // to show the scorecard or not
+      showEndTestSummary: false, // whether the end-test confirmation summary modal is shown
       // True once the end-of-test gate has decided to redirect into the survey, so the brief
       // window before navigation completes doesn't flash the scorecard underneath.
       isScorecardRedirectingToSurvey: false,
@@ -476,8 +494,11 @@ export default defineComponent({
         // Landing straight on the scorecard (?landing=scorecard): from the first paint until
         // the scorecard shows, keep the overlay up so the splash never flashes underneath.
         // This starts true on mount (before the session even loads), which is exactly the
-        // window the splash used to leak into on refresh.
-        (props.landingScorecard && !state.isScorecardShown)
+        // window the splash used to leak into on refresh. The index check limits it to that
+        // first landing: "See Answers" hides the scorecard too, and must not bring it back.
+        (props.landingScorecard &&
+          !state.isScorecardShown &&
+          state.currentQuestionIndex == -1)
     );
     const isSplashShown = computed(
       () =>
@@ -1163,7 +1184,71 @@ export default defineComponent({
       state.currentQuestionIndex = numQuestions.value;
     }
 
+    // exam: full columns; omr: reduced columns (no marked-for-review / not-visited).
+    // Homework and forms never reach the summary (see requestEndTest).
+    const endTestSummaryVariant = computed<EndTestSummaryVariant>(() => {
+      if (isOmrMode.value || props.singlePageMode) return "omr";
+      return "exam";
+    });
+
+    // Buckets shown in the end-test summary modal. Derived from state.responses so
+    // the categories are mutually exclusive and always sum to the total.
+    // (Marking a question for review clears its answer, so "answered" and
+    // "marked_for_review" never overlap.)
+    const endTestBuckets = computed<EndTestBuckets>(() =>
+      computeEndTestBuckets(state.responses, endTestSummaryVariant.value === "omr")
+    );
+
+    // Called on End-Test click. Forms and single-page homework keep their own confirmation
+    // (in SinglePageModal) and an already-ended quiz just reopens the scorecard, so they
+    // all bypass the modal.
+    function requestEndTest() {
+      if (state.hasQuizEnded || !isQuizAssessment.value) {
+        endTest();
+        return;
+      }
+      dismissGuidanceToasts(state.toast); // they would cover the summary; errors stay
+      state.showEndTestSummary = true;
+    }
+
+    // Every path that ends the test (Yes, time-up, the heartbeat, a 409 "already ended",
+    // the survey redirect) sets hasQuizEnded, so the summary is closed here rather than
+    // at each of those call sites.
+    watch(
+      () => state.hasQuizEnded,
+      (hasEnded) => {
+        if (hasEnded) state.showEndTestSummary = false;
+      }
+    );
+
+    // "Yes" in the summary modal. endTest() shows the scorecard on success, or toasts
+    // an error and resets flags on failure; in both cases we close the summary modal.
+    async function onEndTestConfirm() {
+      await endTest();
+      state.showEndTestSummary = false;
+    }
+
+    // Time is up: submit straight away, without asking for confirmation.
+    function endTestByTime() {
+      state.showEndTestSummary = false;
+      endTest();
+    }
+
+    // Several paths can end the test at almost the same moment (the countdown hitting
+    // zero, the heartbeat seeing time_remaining == 0, "Yes" in the summary modal).
+    // Only the first one submits; the others are ignored while it is in flight.
+    let isEndTestInFlight = false;
     async function endTest() {
+      if (isEndTestInFlight) return;
+      isEndTestInFlight = true;
+      try {
+        await submitEndTest();
+      } finally {
+        isEndTestInFlight = false;
+      }
+    }
+
+    async function submitEndTest() {
       if (state.hasQuizEnded) {
         state.currentQuestionIndex = numQuestions.value;
         await revealScorecardOrSurvey();
@@ -1468,9 +1553,9 @@ export default defineComponent({
 
     const scorecardGreeting = computed(() => {
       if (isFormQuiz.value) {
-        return "Thank you for completing the questionnaire! 📝";
+        return "Thank you for completing the questionnaire!";
       }
-      return "Hooray! Congrats on completing the quiz! 🎉";
+      return "Hooray! Congrats on completing the quiz!";
     });
 
     /** Process the next step URL by replacing parameters */
@@ -1723,6 +1808,11 @@ export default defineComponent({
       submitOmrQuestion,
       goToPreviousQuestion,
       endTest,
+      requestEndTest,
+      endTestByTime,
+      onEndTestConfirm,
+      endTestBuckets,
+      endTestSummaryVariant,
       currentMaxQuestionsAllowedToAttempt,
       currentQsetTitle,
       questionSetStates,
