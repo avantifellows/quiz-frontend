@@ -32,8 +32,9 @@ export function buildHeartbeatAnswerUpdates(
 ): UpdateSessionAnswersAtSpecificPositionsAPIPayload {
   const updates = new Map<number, UpdateSessionAnswerAPIPayload>();
   (timeSpentOnQuestion ?? []).forEach((entry, position) => {
-    if (!entry.hasSynced)
+    if (!entry.hasSynced) {
       updates.set(position, { time_spent: entry.timeSpent });
+    }
   });
   unsavedPositions.forEach((position) => {
     updates.set(position, {
