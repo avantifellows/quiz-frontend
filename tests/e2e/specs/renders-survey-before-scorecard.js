@@ -68,7 +68,7 @@ function stubTestQuiz({ quizAttempts }) {
 function startAndEndTest() {
   cy.get('[data-test="startQuiz"]').trigger("click");
   cy.get('[data-test="endTestButton"]').trigger("click");
-  cy.get('[data-test="endTestButton"]').trigger("click"); // 2nd click = final submission
+  cy.get('[data-test="summaryYesButton"]').trigger("click"); // confirm in the end-test summary
 }
 
 describe("Survey before scorecard", () => {
@@ -143,6 +143,14 @@ describe("Survey before scorecard", () => {
       cy.get('[data-test="scorecard"]').should("exist");
       // the splash (start button) must not be rendered underneath
       cy.get('[data-test="startQuiz"]').should("not.exist");
+    });
+
+    it("See Answers opens the review instead of a stuck loading overlay", () => {
+      cy.get('[data-test="see-answers"]').filter(":visible").first().click();
+
+      // click without force: fails if the overlay is still covering the header
+      cy.get('[data-test="endTestButton"]').click();
+      cy.get('[data-test="scorecard"]').should("be.visible");
     });
   });
 });

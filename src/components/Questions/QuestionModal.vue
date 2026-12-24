@@ -6,6 +6,7 @@
       :hasQuizEnded="hasQuizEnded"
       :hasTimeLimit="quizTimeLimit != null"
       v-model:isPaletteVisible="isPaletteVisible"
+      :isPaletteDocked="isPaletteDocked"
       :timeRemaining="timeRemaining"
       :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
       :warningTimeLimit="timeLimitWarningThreshold"
@@ -26,9 +27,23 @@
       data-test="infoBar"
     />
     <div
-      class="scroll-container flex flex-col grow bg-white w-full justify-between overflow-hidden pt-7"
+      class="scroll-container flex flex-col grow bg-white sm:bg-gray-100 w-full justify-between overflow-hidden"
     >
+      <!-- Docked layout (>= 1280px): the title / ID strip and the footer span the full width;
+           between them, the question (left) and the palette card (right) sit side by side.
+           Otherwise the wrapper is display:contents and the strip scrolls inside Body. -->
+      <InfoBar
+        v-if="isPaletteDocked"
+        :title="title"
+        :userId="userId"
+        :displayId="displayId"
+        class="flex-none mt-[60px]"
+        data-test="context-strip"
+      />
+      <div :class="isPaletteDocked ? 'flex flex-1 min-h-0' : 'contents'">
       <Body
+        :userId="userId"
+        :displayId="displayId"
         :text="currentQuestion.text"
         :solutionText="(currentQuestion.solution || []).join('<br>')"
         :class="bodyContainerClass"
@@ -49,7 +64,8 @@
         :isAnswerSubmitted="isAnswerSubmitted"
         :isMarkedForReview="isMarkedForReview"
         :isSessionAnswerRequestProcessing="$props.isSessionAnswerRequestProcessing"
-        :isPaletteVisible="isPaletteVisible"
+        :showContextStrip="!isPaletteDocked"
+        :isPaletteDocked="isPaletteDocked"
         :isDraftAnswerCleared="isDraftAnswerCleared"
         :quizType="quizType"
         :hasQuizEnded="hasQuizEnded"
@@ -77,6 +93,16 @@
         data-test="body"
         ref="body"
       ></Body>
+      <!-- Not inside Body: Body re-renders on every question change, which would reset the
+           palette's scroll position and tab. -->
+      <QuestionPalette
+        v-if="isPaletteDocked"
+        v-bind="paletteBindings"
+        class="flex-none w-[400px] my-4 mr-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-y-auto pb-0 bp-500:pb-0"
+        @navigate="navigateToQuestion"
+        data-test="questionPalette"
+      ></QuestionPalette>
+      </div>
       <Footer
         :isAnswerSubmitted="isAnswerSubmitted"
         :isMarkedForReview="isMarkedForReview"
@@ -96,19 +122,20 @@
       ></Footer>
     </div>
 
-    <!-- Palette Overlay - positioned above footer -->
+    <!-- Dims the question and footer behind the overlay palette; clicking it closes the palette.
+         Same z-index as the footer but later in the DOM, so it sits above it. Not used when docked. -->
+    <div
+      v-if="isPaletteVisible && !isPaletteDocked"
+      class="fixed inset-x-0 bottom-0 top-[52px] lg:top-[60px] z-50 bg-black/40"
+      @click="isPaletteVisible = false"
+      data-test="paletteBackdrop"
+    ></div>
+
+    <!-- Palette drawer below 1280px, sliding in on the right (docked version: see above) -->
     <QuestionPalette
-      v-if="isPaletteVisible"
-      :hasQuizEnded="hasQuizEnded"
-      :questionSetStates="questionSetStates"
-      :currentQuestionIndex="currentQuestionIndex"
-      :title="title"
-      :subject="subject"
-      :testFormat="testFormat"
-      :maxMarks="maxMarks"
-      :numQuestions="numQuestions"
-      :quizTimeLimit="quizTimeLimit"
-      class="fixed left-0 top-20 h-[calc(100vh-5rem)] w-full sm:w-2/3 lg:w-1/2 xl:w-1/3 z-50 bg-white overflow-y-auto"
+      v-if="isPaletteVisible && !isPaletteDocked"
+      v-bind="paletteBindings"
+      class="fixed right-0 top-[52px] lg:top-[60px] bottom-0 w-full max-w-md z-50 bg-white overflow-y-auto"
       @navigate="navigateToQuestion"
       data-test="questionPalette"
     >
@@ -145,7 +172,8 @@ import {
   quizTitleType,
   testFormat
 } from "@/types"
-import { useToast, POSITION } from "vue-toastification"
+import { useToast, POSITION, TYPE } from "vue-toastification"
+import { showGuidanceToast } from "@/services/Functional/GuidanceToasts";
 const clonedeep = require("lodash.clonedeep");
 
 export default defineComponent({
@@ -266,8 +294,8 @@ export default defineComponent({
       toast: useToast(),
       isDraftAnswerCleared: false, // whether the draft answer has been cleared but not yet submitted
       isPaletteVisible: false, // whether the question palette is visible
-      reRenderKey: false, // a key to re-render a component
-      hasEndTestBeenClickedOnce: true
+      isWideScreen: false, // >= 1280px: the palette is docked on the right instead of an overlay
+      reRenderKey: false // a key to re-render a component
     })
 
     // display warning when time remaining goes below this threshold (in minutes)
@@ -282,7 +310,7 @@ export default defineComponent({
       state.reRenderKey = !state.reRenderKey
       resetState()
       state.localCurrentQuestionIndex = questionIndex;
-      state.isPaletteVisible = false
+      if (!isPaletteDocked.value) state.isPaletteVisible = false // a docked palette stays open
     }
 
     watch(
@@ -299,7 +327,10 @@ export default defineComponent({
       (newValue: Number) => {
         state.localCurrentQuestionIndex = newValue.valueOf()
         if (!props.hasQuizEnded && optionalLimitReached.value && currentQuestionResponseAnswer.value == null) {
-          state.toast.warning(
+          showGuidanceToast(
+            state.toast,
+            "max-questions",
+            TYPE.WARNING,
             `You have already attempted maximum allowed (${props.maxQuestionsAllowedToAttempt}) questions in current section (Q.${props.qsetIndexLimits.low + 1} - Q.${props.qsetIndexLimits.high}).
 
 To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another question in this section.
@@ -399,7 +430,10 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
       } else if (state.draftResponses[state.localShuffledQuestionIndex] != null) {
         markForReviewInfoText += "\nThis action does not save your answer!"
       }
-      state.toast.info(
+      showGuidanceToast(
+        state.toast,
+        `marked-for-review-${props.currentQuestionIndex}`,
+        TYPE.INFO,
         markForReviewInfoText,
         {
           position: POSITION.TOP_LEFT,
@@ -426,7 +460,10 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
 
         state.localCurrentQuestionIndex += 1;
       } else {
-        state.toast.success(
+        showGuidanceToast(
+          state.toast,
+          "last-question",
+          TYPE.SUCCESS,
           'No more questions, please press "End Test" if you are done 👉',
           {
             position: POSITION.TOP_LEFT,
@@ -515,49 +552,32 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
     }
 
     function endTest() {
-      if (!props.hasQuizEnded && state.hasEndTestBeenClickedOnce) {
-        let attemptedQuestions = 0;
-        let markedForReviewAndUnansweredQuestions = 0;
-        for (const response of props.responses) {
-          if (response.answer != null) {
-            attemptedQuestions += 1;
-          }
-          if (response.marked_for_review == true && response.answer == null) {
-            markedForReviewAndUnansweredQuestions += 1
-          }
-        }
-        state.toast.success(
-            `Total Questions: ${props.numQuestions}
-Questions Answered: ${attemptedQuestions}
-Questions Marked for Review and Unanswered: ${markedForReviewAndUnansweredQuestions}
-\nUse the Question Palette to review all questions.
-For final submission, click the End Test button again.`,
-            {
-              position: POSITION.TOP_CENTER,
-              timeout: 6000,
-              draggablePercent: 0.4
-            }
-        )
-        state.hasEndTestBeenClickedOnce = false;
-      } else {
-        context.emit("end-test")
-      }
+      // Confirmation is now handled by the EndTestSummaryModal (in Player.vue);
+      // close the overlay palette so it can't cover the modal (a docked one sits below it),
+      // then forward the request.
+      if (!isPaletteDocked.value) state.isPaletteVisible = false;
+      context.emit("end-test")
     }
 
     function endTestByTime() {
-      // same function as above -- can update later for new feature
+      // time is up: submit without asking, so this must not go through the summary modal
       if (!props.hasQuizEnded && isQuizAssessment.value) {
-        context.emit("end-test")
+        if (!isPaletteDocked.value) state.isPaletteVisible = false;
+        context.emit("end-test-by-time")
       }
     }
 
     onUnmounted(() => {
       // remove listeners
       window.removeEventListener("resize", checkScreenOrientation)
+      if (wideScreenQuery.removeEventListener) wideScreenQuery.removeEventListener("change", onWideScreenChange)
+      else wideScreenQuery.removeListener(onWideScreenChange)
     })
 
     const bodyContainerClass = computed(() => ({
-      "mt-36": isQuizAssessment.value
+      // fixed header height (Header.vue); when docked the strip above Body takes the offset
+      "mt-[52px] lg:mt-[60px]": isQuizAssessment.value && !isPaletteDocked.value,
+      "flex-1 min-w-0": isPaletteDocked.value,
     }))
 
     const currentQuestion = computed(
@@ -688,10 +708,46 @@ For final submission, click the End Test button again.`,
     // add listener for screen size being changed
     window.addEventListener("resize", checkScreenOrientation)
 
+    // Large screens (>= 1280px, Tailwind xl) dock the palette on the right, always open (the
+    // header hides ☰ there). Narrowing past the breakpoint closes it, so the drawer doesn't
+    // pop up over the question on its own.
+    const wideScreenQuery = window.matchMedia("(min-width: 1280px)")
+    function applyWideScreen(isWide: boolean) {
+      state.isWideScreen = isWide
+      if (isQuizAssessment.value) state.isPaletteVisible = isWide
+    }
+    function onWideScreenChange(event: MediaQueryListEvent) {
+      applyWideScreen(event.matches)
+    }
+    applyWideScreen(wideScreenQuery.matches)
+    // Safari < 14 only has the older addListener / removeListener
+    if (wideScreenQuery.addEventListener) wideScreenQuery.addEventListener("change", onWideScreenChange)
+    else wideScreenQuery.addListener(onWideScreenChange)
+
+    /** the palette sits beside the question, on the right (no backdrop, stays open on navigation) */
+    const isPaletteDocked = computed(() => state.isWideScreen && isQuizAssessment.value)
+    /** props shared by the docked palette and the drawer (docked: pb-0 in its class because
+     *  the pinned legend supplies the bottom spacing) */
+    const paletteBindings = computed(() => ({
+      hasQuizEnded: props.hasQuizEnded,
+      isDocked: isPaletteDocked.value,
+      questionSetStates: props.questionSetStates,
+      currentQuestionIndex: props.currentQuestionIndex,
+      title: props.title,
+      subject: props.subject,
+      testFormat: props.testFormat,
+      maxMarks: props.maxMarks,
+      numQuestions: props.numQuestions,
+      quizTimeLimit: props.quizTimeLimit,
+    }))
+
     // displaying warning when time is lesser than the warning threshold
     function displayTimeLimitWarning() {
       if (!props.hasQuizEnded) {
-        state.toast.warning(
+        showGuidanceToast(
+          state.toast,
+          "time-left",
+          TYPE.WARNING,
             `Only ${timeLimitWarningThreshold} minutes left! Please submit!`,
             {
               position: POSITION.TOP_CENTER,
@@ -704,6 +760,8 @@ For final submission, click the End Test button again.`,
     }
 
     return {
+      isPaletteDocked,
+      paletteBindings,
       ...toRefs(state),
       questionOptionSelected,
       submitQuestion,
@@ -743,6 +801,7 @@ For final submission, click the End Test button again.`,
     "update:previousResponse",
     "submit-question",
     "end-test",
+    "end-test-by-time",
     "fetch-question-bucket",
     "test-warning-shown",
     "test-optional-warning-shown",

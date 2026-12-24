@@ -290,6 +290,14 @@ describe("SinglePageModal.vue", () => {
         wrapper.find('[data-test="endTestButton"]').trigger("click"); // adding additional click to protect endTest button
         expect(wrapper.emitted()).toHaveProperty("end-test");
       });
+
+      it("homework confirms with a second click before emitting end-test", async () => {
+        await wrapper.setProps({ quizType: "homework" });
+        await wrapper.find('[data-test="submit-button"]').trigger("click");
+        expect(wrapper.emitted()).not.toHaveProperty("end-test");
+        await wrapper.find('[data-test="submit-button"]').trigger("click");
+        expect(wrapper.emitted()).toHaveProperty("end-test");
+      });
     });
   });
 

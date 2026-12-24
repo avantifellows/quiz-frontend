@@ -148,8 +148,13 @@ describe("Player for Assessment quizzes", () => {
 
           // move back to the previous question
           cy.get('[data-test="modal"]')
-            .get('[data-test="question-index-type"]')
-            .should("have.text", "Q.2 | Multiple Answer");
+            .get('[data-test="question-number"]')
+            .should("have.text", "Q.2");
+          // type shown on the line below the number
+          cy.get('[data-test="question-type"]').should(
+            "have.text",
+            "Multiple Answer"
+          );
           cy.get('[data-test="modal"]')
             .get('[data-test="previousQuestionButton"]')
             .trigger("click");
@@ -216,8 +221,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 2
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q.2 | Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -227,8 +237,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 3
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q.3 | Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.3");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="optionSelector-0"]')
           .trigger("click");
@@ -238,8 +253,13 @@ describe("Player for Assessment quizzes", () => {
 
         // question 4 -- typed but not submitted!
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q.4 | Numerical Integer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.4");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Numerical Integer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="numericalAnswer"]')
           .type("3");
@@ -249,9 +269,9 @@ describe("Player for Assessment quizzes", () => {
           .get('[data-test="endTestButton"]')
           .trigger("click");
 
-        // additional click to protect endTest button
+        // confirm in the end-test summary
         cy.get('[data-test="modal"]')
-          .get('[data-test="endTestButton"]')
+          .get('[data-test="summaryYesButton"]')
           .trigger("click");
 
         // number of skipped questions shown in scorecard
@@ -267,8 +287,8 @@ describe("Player for Assessment quizzes", () => {
             .trigger("click");
 
           cy.get('[data-test="modal"]')
-            .get('[data-test="endTestButton"]')
-            .trigger("click"); // additional click to protect endTest button
+            .get('[data-test="summaryYesButton"]')
+            .trigger("click"); // confirm in the end-test summary
         });
 
         it("shows scorecard upon selecting End Test", () => {
@@ -311,14 +331,16 @@ describe("Player for Assessment quizzes", () => {
 
         it("moves to question when clicking on item on question palette", () => {
           // index for the item corresponding to question 1 should be highlighted
-          cy.get('[data-test="questionPalette"]')
-            .get('[data-test="paletteItem-0"]')
-            .get('[data-test="index"]')
-            .should("have.class", "bg-yellow-200");
-
-          cy.get('[data-test="paletteItem-2"]')
-            .get('[data-test="index"]')
-            .should("have.class", "bg-gray-200");
+          cy.get('[data-test="questionPalette"]').should("exist");
+          cy.get('[data-test="paletteItem-0"]').should(
+            "have.attr",
+            "aria-current",
+            "true"
+          );
+          cy.get('[data-test="paletteItem-2"]').should(
+            "not.have.attr",
+            "aria-current"
+          );
 
           // click the 3rd item in the question palette
           cy.get('[data-test="paletteItem-2"]').trigger("click");
@@ -330,13 +352,15 @@ describe("Player for Assessment quizzes", () => {
           cy.get('[data-test="togglePaletteButton"]').trigger("click");
 
           // index for the item corresponding to question 3 should be highlighted
-          cy.get('[data-test="paletteItem-0"]')
-            .get('[data-test="index"]')
-            .should("have.class", "bg-gray-200");
-
-          cy.get('[data-test="paletteItem-2"]')
-            .get('[data-test="index"]')
-            .should("have.class", "bg-yellow-200");
+          cy.get('[data-test="paletteItem-0"]').should(
+            "not.have.attr",
+            "aria-current"
+          );
+          cy.get('[data-test="paletteItem-2"]').should(
+            "have.attr",
+            "aria-current",
+            "true"
+          );
 
           // check if question_set subset pattern is working well
           cy.intercept("GET", "/questions/*", {
@@ -355,9 +379,11 @@ describe("Player for Assessment quizzes", () => {
           cy.get('[data-test="togglePaletteButton"]').trigger("click");
 
           // index for the item corresponding to the last question should be highlighted
-          cy.get('[data-test="paletteItem-22"]')
-            .get('[data-test="index"]')
-            .should("have.class", "bg-gray-200");
+          cy.get('[data-test="paletteItem-22"]').should(
+            "have.attr",
+            "aria-current",
+            "true"
+          );
         });
       });
 
@@ -368,9 +394,10 @@ describe("Player for Assessment quizzes", () => {
         // Item-3 is numerical int question
         it("check if question index type & question subject section is displayed correctly", () => {
           cy.get('[data-test="paletteItem-3"]').trigger("click");
-          cy.get('[data-test="question-index-type"]').should(
+          cy.get('[data-test="question-number"]').should("have.text", "Q.4");
+          cy.get('[data-test="question-type"]').should(
             "have.text",
-            "Q.4 | Numerical Integer" // Q.{Question Number} | {Question Type}}
+            "Numerical Integer"
           );
           cy.get('[data-test="question-subject-section"]').should(
             "have.text",
@@ -380,9 +407,10 @@ describe("Player for Assessment quizzes", () => {
 
         it("check if matrix match question header is displayed correctly", () => {
           cy.get('[data-test="paletteItem-8"]').trigger("click");
-          cy.get('[data-test="question-index-type"]').should(
+          cy.get('[data-test="question-number"]').should("have.text", "Q.9");
+          cy.get('[data-test="question-type"]').should(
             "have.text",
-            "Q.9 | Matrix Matching" // Q.{Question Number} | {Question Type}}
+            "Matrix Matching"
           );
         });
       });
@@ -487,9 +515,9 @@ describe("Player for Assessment quizzes", () => {
             .get('[data-test="endTestButton"]')
             .trigger("click");
 
-          // additional click to protect endTest button
+          // confirm in the end-test summary
           cy.get('[data-test="modal"]')
-            .get('[data-test="endTestButton"]')
+            .get('[data-test="summaryYesButton"]')
             .trigger("click");
 
           cy.get('[data-test="scorecard"]')
@@ -563,8 +591,13 @@ describe("Player for Assessment quizzes", () => {
 
         // move back to the previous question
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q.2 | Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="previousQuestionButton"]')
           .trigger("click");
@@ -586,8 +619,13 @@ describe("Player for Assessment quizzes", () => {
 
         // move back to the previous question
         cy.get('[data-test="modal"]')
-          .get('[data-test="question-index-type"]')
-          .should("have.text", "Q.2 | Multiple Answer");
+          .get('[data-test="question-number"]')
+          .should("have.text", "Q.2");
+        // type shown on the line below the number
+        cy.get('[data-test="question-type"]').should(
+          "have.text",
+          "Multiple Answer"
+        );
         cy.get('[data-test="modal"]')
           .get('[data-test="previousQuestionButton"]')
           .trigger("click");
