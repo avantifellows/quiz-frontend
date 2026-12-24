@@ -3,7 +3,7 @@
     "header": "General Instructions",
     "timerInfo": "The countdown timer in the top right corner of the screen will display the remaining time available for you to complete the test. When the timer reaches zero, the test will end automatically. You will not be required to end or submit your test.",
     "paletteInfo": "You can click on the",
-    "expandPalette": "button on the top left corner of the page to expand the Question Palette.",
+    "expandPalette": "button on the top right corner of the page to expand the Question Palette.",
     "paletteSymbols": "The Question Palette will show the status of each question using one of the following symbols:",
     "answered": "You have answered the question.",
     "notVisited": "You have not visited the question yet.",
@@ -24,5 +24,30 @@
     "changeAnsweredQuestion": "To change your answer to a question that has already been answered, first select that question for answering and then follow the procedure for answering that type of question.",
     "noteLanguage": "We have translated the papers to the best of our ability. If there are any mismatches in the text or any incorrect words, please refer to the English version and consider it as final. ",
     "noteSaveAnswer": "Note that selecting an option does NOT save your answer to the current question. Click on Save & Next to save your answer for the current question and then go to the next question."
+  },
+
+  "endTestSummary": {
+    "examTitle": "Exam Summary",
+    "totalQuestions": "No of Questions",
+    "answered": "Answered",
+    "notAnswered": "Not Answered",
+    "markedForReview": "Marked for Review",
+    "notVisited": "Not Visited",
+    "confirmExam": "Are you sure you want to submit for final marking? No changes will be allowed after submission.",
+    "yes": "Yes",
+    "no": "No",
+    "attemptLimit": "You can attempt up to {count} questions."
+  },
+  "palette": {
+    "paletteTab": "Palette",
+    "instructionsTab": "Instructions",
+    "answered": "Answered",
+    "notAnswered": "Not Answered",
+    "notVisited": "Not Visited",
+    "markedForReview": "Marked for Review",
+    "correct": "Correct",
+    "wrong": "Wrong",
+    "skipped": "Skipped",
+    "partiallyCorrect": "Partially Correct"
   }
 }

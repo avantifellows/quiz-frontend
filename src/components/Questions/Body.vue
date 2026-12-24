@@ -1,23 +1,70 @@
 <template>
   <div
     ref="mathJaxRoot"
-    class="flex h-full overflow-y-auto"
-    :class="{ 'bg-gray-50': isPaletteVisible }"
+    class="question-scroll flex h-full overflow-y-auto bg-white sm:bg-gray-100"
   >
-    <div class="overflow-y-auto flex flex-col w-full">
-      <div class="bg-gray-300">
-        <!-- questionHeaderPrefix shows the question index no. and the type of question -->
-        <p
-          :class="questionHeaderPrefixClass"
-          data-test="question-index-type"
-          v-html="questionHeaderPrefix"
-        ></p>
-        <!-- questionHeaderSuffix shows the subject and section no. of question -->
-        <p
-          :class="questionHeaderSuffixClass"
-          data-test="question-subject-section"
-          v-html="questionHeaderSuffix"
-        ></p>
+    <div class="question-scroll overflow-y-auto flex flex-col w-full">
+      <!-- context strip: test name + student ID; scrolls away with the question
+           (homework / forms show the same strip in InfoBar instead) -->
+      <div
+        v-if="showContextStrip && isQuizAssessment && (title || displayUserId)"
+        class="flex items-center gap-3 px-4 lg:px-8 py-2 bg-gray-50 border-b border-gray-200 text-[13px] lg:text-sm leading-[18px]"
+        data-test="context-strip"
+      >
+        <span v-if="title" class="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-gray-700" :title="title" data-test="test-name">{{ title }}</span>
+        <span v-if="displayUserId" class="flex-none ml-auto font-semibold text-gray-900 tabular-nums whitespace-nowrap" data-test="user-id">ID: {{ displayUserId }}</span>
+      </div>
+      <!-- question content: capped so lines stay readable. Centred like OMR, except beside the
+           docked palette, where it starts at the left (under the title strip) and may be wider,
+           so the space left of the question isn't wasted. -->
+      <!-- the question sits in a white card on the light-grey page (like the docked palette);
+           not on phones (< 640px), where a card around the bordered options was too many borders -->
+      <div class="sm:px-4 sm:py-3 lg:py-4">
+      <!-- Beside the docked palette the card fills the space up to the palette (a constant 16px
+           gap) and only its content is capped; otherwise the card itself is capped and centred. -->
+      <div
+        class="w-full pb-4 bg-white sm:rounded-xl sm:border sm:border-gray-200 sm:shadow-sm"
+        :class="{ 'max-w-4xl mx-auto': !isPaletteDocked }"
+        data-test="question-card"
+      >
+      <div :class="{ 'max-w-6xl': isPaletteDocked }">
+      <!-- question meta:
+             Q.1 · Physics
+             Single Choice  [STATUS]
+           The status chip sits right after the type (on the right it floated on wide screens).
+           One chip is enough: marking for review clears the answer, so a question is only ever
+           one of marked / answered / not answered. Homework shows the total on the first line. -->
+      <div class="mx-6 md:mx-10 px-4 pt-4">
+        <div class="flex items-center justify-between gap-3">
+          <p
+            class="m-0 min-w-0 flex items-baseline gap-1.5 text-base lg:text-lg leading-tight overflow-hidden"
+            data-test="question-index-type"
+          >
+            <span class="flex-none font-bold text-gray-900" data-test="question-number">Q.{{ currentQuestionIndex + 1 }}</span>
+            <template v-if="questionSectionLabel">
+              <span class="flex-none text-gray-400" aria-hidden="true">·</span>
+              <span
+                class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-gray-900"
+                data-test="question-subject-section"
+                v-html="questionSectionLabel"
+              ></span>
+            </template>
+          </p>
+          <span
+            v-if="!isQuizAssessment && !questionSectionLabel"
+            class="flex-none text-[13px] text-gray-500"
+            data-test="question-total"
+          >Total Questions: {{ numQuestions }}</span>
+        </div>
+        <div v-if="showTypeLine || showStatusChip" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <!-- not on forms: "Single Choice" adds nothing to a survey question -->
+          <p v-if="showTypeLine" class="m-0 text-[13px] lg:text-sm text-gray-500" data-test="question-type">{{ questionTypeLabel }}</p>
+          <span
+            v-if="showStatusChip"
+            :class="[statusPillClass, questionStatus.class]"
+            data-test="question-status"
+          >{{ questionStatus.label }}</span>
+        </div>
       </div>
       <!-- question text -->
       <div class="mx-6 md:mx-10" v-bind="isQuizAssessment && !hasQuizEnded ? { inert: true } : {}">
@@ -73,7 +120,7 @@
                   <input
                     :type="optionInputType"
                     name="option"
-                    class="place-self-center text-primary focus:ring-0 disabled:cursor-not-allowed"
+                    class="place-self-center text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                     style="box-shadow: none"
                     @click="selectOption(optionIndex)"
                     :checked="isOptionMarked(optionIndex)"
@@ -214,7 +261,7 @@
                           :id="`${rowIndex}-${columnIndex}`"
                           :name="`${rowIndex}-${columnIndex}`"
                           :value="`${columnIndex}`"
-                          class="mx-auto text-primary focus:ring-0 disabled:cursor-not-allowed"
+                          class="mx-auto text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                           :disabled="isAnswerDisabled"
                           :class="
                             optionBackgroundClass(
@@ -283,7 +330,7 @@
                       type="radio"
                       :name="`matrix-rating-single-${currentQuestionIndex}`"
                       :value="optionIndex"
-                      class="h-5 w-5 text-primary focus:ring-0 disabled:cursor-not-allowed"
+                      class="h-5 w-5 text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                       :disabled="isAnswerDisabled"
                       style="box-shadow: none"
                       @click="selectMatrixOption(singleRowMatrixRatingKey, optionIndex)"
@@ -330,7 +377,7 @@
                         type="radio"
                         :name="`matrix-rating-${rowIndex}`"
                         :value="optionIndex"
-                        class="text-primary focus:ring-0 disabled:cursor-not-allowed"
+                        class="text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                         :disabled="isAnswerDisabled"
                         style="box-shadow: none"
                         @click="selectMatrixOption(row, optionIndex)"
@@ -361,7 +408,7 @@
                       type="radio"
                       :name="`matrix-rating-${rowIndex}`"
                       :value="optionIndex"
-                      class="mt-1 text-primary focus:ring-0 disabled:cursor-not-allowed"
+                      class="mt-1 text-primary accent-primary focus:ring-0 disabled:cursor-not-allowed"
                       :disabled="isAnswerDisabled"
                       style="box-shadow: none"
                       @click="selectMatrixOption(row, optionIndex)"
@@ -534,15 +581,6 @@
           </div>
         </div>
       </div>
-      <!-- labels -->
-      <div
-        v-if="isQuizAssessment && !hasQuizEnded && !isSessionAnswerRequestProcessing"
-        class="mx-6 md:mx-10 pb-4"
-      >
-      <span v-if="isMarkedForReview" class="bg-violet-500 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">MARKED FOR REVIEW</span>
-      <span v-if="isAnswerSubmitted" class="bg-emerald-600 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">ANSWERED</span>
-      <span v-if="!isAnswerSubmitted" class="bg-red-500 text-white text-xs font-bold py-0.5 px-2 rounded-full mr-1">NOT ANSWERED</span>
-      </div>
       <!-- difficulty badge (shown only when quiz has ended) -->
       <div class="mx-6 md:mx-10 pt-4" v-if="$props.difficulty && $props.hasQuizEnded">
         <span class="text-lg font-bold mb-2 inline-block mr-2">Difficulty:</span>
@@ -563,6 +601,9 @@
           data-test="solution-text"
           v-html="solutionText"
         ></p>
+      </div>
+      </div>
+      </div>
       </div>
     </div>
   </div>
@@ -586,13 +627,13 @@ import { queueMathJaxTypeset } from "@/services/Functional/MathJax";
 import {
   isMinusSignMisplaced,
   numericalAnswerValue,
+  questionTypeLabelFor,
   sanitizeNumericalAnswer,
 } from "@/services/Functional/Utilities";
 import {
   quizType,
   questionSetPalette,
   questionType,
-  questionTypeHeaderText,
   quizTitleType,
   testFormat,
   TimeLimit,
@@ -710,8 +751,13 @@ export default defineComponent({
       default: false,
       type: Boolean,
     },
-    /** whether the question palette is visible */
-    isPaletteVisible: {
+    /** false when QuestionModal draws the strip itself, above the docked palette layout */
+    showContextStrip: {
+      type: Boolean,
+      default: true,
+    },
+    /** the palette is docked beside the question (wide screens) */
+    isPaletteDocked: {
       type: Boolean,
       default: false,
     },
@@ -730,6 +776,15 @@ export default defineComponent({
     title: {
       type: [null, String] as PropType<quizTitleType>,
       required: true,
+    },
+    /** student's user id / display id, shown in the context strip (assessment) */
+    userId: {
+      type: String,
+      default: "",
+    },
+    displayId: {
+      type: String,
+      default: "",
     },
     subject: {
       type: String,
@@ -761,6 +816,8 @@ export default defineComponent({
     const isQuizAssessment = computed(() => props.quizType == "assessment");
     const isFormQuiz = computed(() => props.quizType == "form");
     const state = reactive({
+      statusPillClass:
+        "flex-none inline-block px-2 py-0.5 rounded-full ring-1 ring-inset text-[10px] sm:text-[11px] font-semibold tracking-wide leading-4 whitespace-nowrap",
       isImageLoading: false,
       // set containing the question types in which options are present
       questionTypesWithOptions: new Set([
@@ -773,14 +830,8 @@ export default defineComponent({
       wrongOptionClass: "text-white bg-red-500 border rounded-md",
       questionHeaderTextClass:
         "text-lg md:text-xl lg:text-2xl mx-4 m-2 text-center leading-tight whitespace-pre-wrap",
-      // <!-- questionHeaderPrefix shows the question index no. and the type of question -->
-      questionHeaderPrefixClass:
-        "float-left text-lg sm:text-xl mx-4 m-2 text-left leading-tight whitespace-pre-wrap text-base",
-      // <!-- questionHeaderSuffix shows the subject and section no. of question -->
-      questionHeaderSuffixClass:
-        "float-right text-lg sm:text-xl mx-4 m-2 text-right leading-tight whitespace-pre-wrap text-base",
       questionTextClass:
-        "text-lg base:text-lg lg:text-xl mx-4 mt-6 m-2 font-bold leading-tight whitespace-pre-wrap",
+        "text-lg base:text-lg lg:text-xl mx-4 mt-3 m-2 font-bold leading-tight whitespace-pre-wrap",
       solutionTextClass:
         "p-2 text-base base:text-lg lg:text-xl mx-2 whitespace-pre-wrap",
       optionTextClass:
@@ -788,21 +839,6 @@ export default defineComponent({
       subjectiveAnswer: null as string | null, // holds the answer to the subjective question
       numericalAnswer: null as number | null, // holds the answer to the numerical question
     });
-
-    const questionTypeHeaderMapping = new Map<string, string>([
-      [questionType.SINGLE_CHOICE, questionTypeHeaderText.SINGLE_CHOICE],
-      [questionType.MULTI_CHOICE, questionTypeHeaderText.MULTI_CHOICE],
-      [
-        questionType.NUMERICAL_INTEGER,
-        questionTypeHeaderText.NUMERICAL_INTEGER,
-      ],
-      [questionType.NUMERICAL_FLOAT, questionTypeHeaderText.NUMERICAL_FLOAT],
-      [questionType.SUBJECTIVE, questionTypeHeaderText.SUBJECTIVE],
-      [questionType.MATRIX_MATCH, questionTypeHeaderText.MATRIX_MATCH],
-      [questionType.MATRIX_RATING, questionTypeHeaderText.MATRIX_RATING],
-      [questionType.MATRIX_NUMERICAL, questionTypeHeaderText.MATRIX_NUMERICAL],
-      [questionType.MATRIX_SUBJECTIVE, questionTypeHeaderText.MATRIX_SUBJECTIVE],
-    ]);
 
     /** stop the loading spinner when the image has been loaded **/
     function stopImageLoading() {
@@ -1162,21 +1198,26 @@ export default defineComponent({
       context.emit("navigate", questionIndex);
     }
 
-    const questionHeaderPrefix = computed(() => {
-      return `Q.${
-        props.currentQuestionIndex + 1
-      } | ${questionTypeHeaderMapping.get(props.questionType)}`;
+    /** "Physics" next to the question number: the section (assessment) or theme (forms) */
+    const questionSectionLabel = computed(() => {
+      if (isQuizAssessment.value || isFormQuiz.value) return props.questionSetTitle || "";
+      return "";
     });
-
-    const questionHeaderSuffix = computed(() => {
-      if (isQuizAssessment.value) {
-        return props.questionSetTitle;
+    const questionTypeLabel = computed(() => questionTypeLabelFor(props.questionType));
+    const showTypeLine = computed(() => !isFormQuiz.value && questionTypeLabel.value !== "");
+    /** hidden in review mode and while an answer is saving */
+    const showStatusChip = computed(
+      () => isQuizAssessment.value && !props.hasQuizEnded && !props.isSessionAnswerRequestProcessing
+    );
+    /** the single status chip on the right of the meta row */
+    const questionStatus = computed(() => {
+      if (props.isMarkedForReview) {
+        return { label: "MARKED FOR REVIEW", class: "bg-violet-50 text-violet-700 ring-violet-200" };
       }
-      // forms display the question set (theme/section) title when one exists
-      if (isFormQuiz.value && props.questionSetTitle) {
-        return props.questionSetTitle;
+      if (props.isAnswerSubmitted) {
+        return { label: "ANSWERED", class: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
       }
-      return `Total Questions: ${props.numQuestions}`;
+      return { label: "NOT ANSWERED", class: "bg-red-50 text-red-700 ring-red-200" };
     });
 
     // styling class for the question image and loading spinner containers
@@ -1384,7 +1425,7 @@ export default defineComponent({
           (props.isAnswerSubmitted && !props.isGradedQuestion) ||
           (isQuizAssessment.value && !props.hasQuizEnded),
       },
-      "h-12 px-4 placeholder-gray-400 focus:border-gray-200 focus:ring-primary disabled:cursor-not-allowed",
+      "h-16 bp-500:h-12 resize-none overflow-hidden px-4 placeholder-gray-400 focus:border-gray-200 focus:ring-primary disabled:cursor-not-allowed",
     ]);
 
     state.subjectiveAnswer = defaultSubjectiveAnswer.value;
@@ -1468,10 +1509,14 @@ export default defineComponent({
     });
 
     return {
+      questionSectionLabel,
+      questionTypeLabel,
+      showTypeLine,
+      showStatusChip,
+      questionStatus,
       ...toRefs(state),
       mathJaxRoot,
-      questionHeaderPrefix,
-      questionHeaderSuffix,
+      displayUserId: computed(() => props.displayId || props.userId || ""),
       stopImageLoading,
       isSolutionTextPresent,
       optionBackgroundClass,
@@ -1555,5 +1600,21 @@ export default defineComponent({
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
+}
+</style>
+
+<style scoped>
+/* The question's own scrollbar: thin and light, so beside the docked palette's (orange) bar
+   it doesn't read as a second heavy bar. Overrides the global ::-webkit-scrollbar above. */
+.question-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.question-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.question-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 9999px;
 }
 </style>

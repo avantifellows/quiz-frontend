@@ -1,77 +1,52 @@
 <template>
-  <div class="fixed top-0 left-0 w-full z-20">
-    <!-- Main Header Bar -->
-    <div class="flex w-full justify-between items-center bg-gray-200 p-4">
-      <!-- Left: Hamburger -->
-      <div class="flex items-center">
-        <icon-button
-          :iconConfig="togglePaletteButtonIconConfig"
-          :buttonClass="togglePaletteButtonClass"
-          :isDisabled="isSessionAnswerRequestProcessing"
-          @click="togglePalette"
-          data-test="togglePaletteButton"
-        ></icon-button>
-      </div>
+  <!-- One fixed light-grey row (same grey as the footer), everything on the right: timer,
+       End Test, then the palette (☰) button.
+       52px on phones, 60px from lg. QuestionModal, SinglePageModal and the palette are offset
+       by this height. The test name and ID are in a context strip at the top of the question area. -->
+  <div
+    class="fixed top-0 left-0 w-full z-20 flex items-center gap-2 lg:gap-3 h-[52px] lg:h-[60px] px-3 lg:px-6 bg-gray-100 border-b border-gray-200"
+  >
+    <!-- toggle omr button (currently never shown) -->
+    <icon-button
+      v-if="shouldShowOmrToggle"
+      :titleConfig="toggleButtonTextConfig"
+      :iconConfig="toggleButtonIconConfig"
+      :buttonClass="toggleButtonIconClass"
+      class="rounded-2xl shadow-lg"
+      data-test="toggleOmrMode"
+      @click="toggleOmrMode"
+    ></icon-button>
 
-      <!-- Right: Controls -->
-      <div class="flex items-center gap-3">
-        <!-- toggle omr button -->
-        <icon-button
-          v-if="shouldShowOmrToggle"
-          :titleConfig="toggleButtonTextConfig"
-          :iconConfig="toggleButtonIconConfig"
-          :buttonClass="toggleButtonIconClass"
-          class="rounded-2xl shadow-lg"
-          data-test="toggleOmrMode"
-          @click="toggleOmrMode"
-        ></icon-button>
-        <div
-          v-if="showTimer"
-          class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3"
-        >
-          <icon-button
-            v-if="showTimer"
-            :titleConfig="countdownTimerTitleConfig"
-            :buttonClass="countdownTimerClass"
-            data-test="countdownTimer"
-          ></icon-button>
-        </div>
+    <!-- the countdown, pushed right so it sits next to End Test -->
+    <div
+      v-if="showTimer"
+      class="ml-auto"
+      :class="countdownTimerClass"
+      role="timer"
+      data-test="countdownTimer"
+    >{{ countdownTimerText }}</div>
 
-        <!-- end-test button -->
-        <icon-button
-          :titleConfig="endTestButtonTitleConfig"
-          :buttonClass="endTestButtonClass"
-          :iconConfig="endTestButtonIconConfig"
-          :isDisabled="isSessionAnswerRequestProcessing"
-          @click="endTest"
-          data-test="endTestButton"
-        ></icon-button>
-      </div>
-    </div>
+    <!-- end-test button; pushes itself right when there is no timer -->
+    <icon-button
+      :class="{ 'ml-auto': !showTimer }"
+      :titleConfig="endTestButtonTitleConfig"
+      :buttonClass="endTestButtonClass"
+      :iconConfig="endTestButtonIconConfig"
+      :isDisabled="isSessionAnswerRequestProcessing"
+      @click="endTest"
+      data-test="endTestButton"
+    ></icon-button>
 
-    <!-- Info Bar: Test Name and User ID (stacked on mobile) -->
-    <div class="bg-gray-200 border-b border-gray-300 px-4 py-3">
-      <!-- Mobile: Test Name (truncated) -->
-      <div class="sm:hidden flex flex-col gap-2">
-        <h1 class="text-base font-semibold text-gray-800 truncate" data-test="test-name-mobile">
-          {{ $props.title || "no data" }}
-        </h1>
-        <div class="flex items-center">
-          <div class="text-sm text-gray-700 font-semibold px-3 py-1.5 bg-gray-300 rounded inline-block" data-test="user-id-mobile">
-            Id: {{ displayUserId || "no data" }}
-          </div>
-        </div>
-      </div>
-      <!-- Tablet+: Test Name and ID side by side (no truncate) -->
-      <div class="hidden sm:flex sm:justify-between sm:items-center gap-4">
-        <h1 class="text-lg font-semibold text-gray-800 flex-1 break-words" data-test="test-name">
-          {{ $props.title || "no data" }}
-        </h1>
-        <div class="text-base text-gray-700 font-semibold whitespace-nowrap px-4 py-2 bg-gray-300 rounded" data-test="user-id">
-          Id: {{ displayUserId || "no data" }}
-        </div>
-      </div>
-    </div>
+    <!-- palette toggle at the right end (the palette opens on the right); not shown when the
+         palette is docked on a wide screen, where it is always open -->
+    <icon-button
+      v-if="!isPaletteDocked"
+      :iconConfig="togglePaletteButtonIconConfig"
+      :buttonClass="togglePaletteButtonClass"
+      :isDisabled="isSessionAnswerRequestProcessing"
+      @click="togglePalette"
+      data-test="togglePaletteButton"
+    ></icon-button>
   </div>
 </template>
 
@@ -96,6 +71,11 @@ export default defineComponent({
       default: "",
     },
     hasQuizEnded: {
+      type: Boolean,
+      default: false,
+    },
+    /** the palette is docked beside the question (wide screens): no toggle */
+    isPaletteDocked: {
       type: Boolean,
       default: false,
     },
@@ -135,12 +115,13 @@ export default defineComponent({
   setup(props, context) {
     const state = reactive({
       endTestButtonClass:
-        "bg-emerald-500 hover:bg-emerald-600 ring-emerald-500 p-2 px-4 bp-500:p-4 bp-500:px-6 rounded-lg sm:rounded-2xl shadow-xl disabled:opacity-50 disabled:pointer-events-none",
+        "shrink-0 h-11 px-3.5 lg:px-[18px] rounded-[10px] bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:pointer-events-none",
       localIsPaletteVisible: props.isPaletteVisible,
       countdownTimerNormal:
-        "bg-gray-500 ring-gray-500 p-2 px-4 bp-500:p-4 bp-500:px-6 rounded-lg sm:rounded-2xl shadow-xl hover:cursor-default",
+        // white box on the light-grey header
+        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-white border border-gray-200 text-gray-900 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
       countdownTimerAlert:
-        "bg-red-600 ring-red-500 p-2 px-4 bp-500:p-4 bp-500:px-6 rounded-lg sm:rounded-2xl shadow-xl hover:cursor-default",
+        "flex items-center h-[38px] px-3.5 rounded-[10px] bg-red-100 border border-red-200 text-red-700 text-[17px] bp-360:text-lg lg:text-xl font-bold tracking-[0.03em] tabular-nums",
       timeRemaining: props.timeRemaining
     });
     const isSmallScreen = ref(false);
@@ -222,8 +203,7 @@ export default defineComponent({
 
     const endTestButtonTitleConfig = computed(() => ({
       value: props.hasQuizEnded ? "See Results" : "End Test",
-      class:
-        "text-white text-sm bp-500:text-md lg:text-lg xl:text-xl font-bold",
+      class: "text-white text-sm lg:text-base font-semibold whitespace-nowrap",
     }));
 
     const endTestButtonIconConfig = computed(() => {
@@ -263,12 +243,7 @@ export default defineComponent({
       return padWithZeroes(Math.trunc(state.timeRemaining / 60 / 60) % 24)
     })
 
-    const countdownTimerTitleConfig = computed(() => (
-      {
-        value: `${hours.value}:${minutes.value}:${seconds.value}`,
-        class:
-        "text-white text-sm bp-500:text-md lg:text-lg xl:text-xl font-bold"
-      }));
+    const countdownTimerText = computed(() => `${hours.value}:${minutes.value}:${seconds.value}`);
 
     watch(
       () => state.timeRemaining,
@@ -289,23 +264,21 @@ export default defineComponent({
       }
     )
 
+    // outlined; light grey while the palette is open (on laptops it is open most of the time,
+    // so a solid dark "pressed" fill looked stuck)
     const togglePaletteButtonClass = computed(() => [
       {
-        "bg-gray-300": !props.isPaletteVisible,
-        "bg-gray-600": props.isPaletteVisible,
+        "bg-white hover:bg-gray-50": !props.isPaletteVisible,
+        "bg-gray-100": props.isPaletteVisible,
       },
-      `rounded-md border shadow-lg ring-primary h-12 w-12 p-2 self-center`,
+      `shrink-0 rounded-[10px] h-11 w-11 p-2.5 border border-gray-300`,
     ]);
 
     const togglePaletteButtonIconConfig = computed(() => ({
       enabled: true,
       iconName: "hamburger",
       iconClass: [
-        {
-          "text-white": props.isPaletteVisible,
-          "text-black": !props.isPaletteVisible,
-        },
-        `fill-current h-8 w-8`,
+        "text-gray-800 fill-current h-6 w-6",
       ],
     }));
 
@@ -342,7 +315,7 @@ export default defineComponent({
       togglePaletteButtonIconConfig,
       togglePaletteButtonClass,
       countdownTimerClass,
-      countdownTimerTitleConfig,
+      countdownTimerText,
       shouldShowOmrToggle,
       toggleButtonIconClass,
       toggleButtonIconConfig,

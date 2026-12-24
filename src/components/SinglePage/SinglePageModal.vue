@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col bg-indigo-50 w-full h-full overflow-hidden justify-between">
+  <div class="flex flex-col bg-gray-50 w-full h-full overflow-hidden justify-between">
     <Header class="fixed top-0" v-if="isQuizAssessment" :hasQuizEnded="hasQuizEnded"
       :hasTimeLimit="quizTimeLimit != null" :title="title" :userId="userId" :displayId="displayId" :isOmrMode=true
       :isSessionAnswerRequestProcessing="isSessionAnswerRequestProcessing" v-model:isPaletteVisible="isPaletteVisible"
@@ -13,9 +13,11 @@
       :displayId="displayId"
       data-test="infoBar"
     />
-    <div class="flex flex-col w-full h-full -z-10" :class="{ 'mt-20 mb-20': isQuizAssessment }">
+    <div class="flex flex-col w-full h-full -z-10" :class="{ 'mt-[52px] lg:mt-[60px] mb-20': isQuizAssessment }">
       <div class="h-full">
-        <div class="scroll-container flex flex-col grow bg-indigo-50 w-full justify-between overflow-y-auto" :class="{ 'mt-24': isQuizAssessment }" ref="scrollContainer">
+        <div class="scroll-container flex flex-col grow bg-gray-50 w-full justify-between overflow-y-auto" ref="scrollContainer">
+          <!-- OMR: test name + ID strip, scrolls with the page (Header.vue has only menu / timer / End Test) -->
+          <InfoBar v-if="isQuizAssessment" :title="title" :userId="userId" :displayId="displayId" class="w-full" />
           <div class="flex justify-center w-full mx-auto py-4 px-4 pb-24">
             <div class="flex flex-col w-full sm:w-5/6 max-w-4xl bg-white rounded-lg shadow-sm p-2 sm:p-6 mb-12">
               <div
@@ -27,7 +29,7 @@
               </div>
               <div v-for="(questionSetState, index) in questionSetStates" :key="index" class="space-y-2 pb-[56px]"
                 v-show="!isSetPaginationEnabled || index === currentSetPageIndex">
-                <div v-if="questionSetState.title" class="bg-gray-300">
+                <div v-if="questionSetState.title" class="bg-gray-100">
                   <p :class="titleTextClass" :data-test="`questionSetTitle-${index}`">{{ questionSetState.title }}</p>
                 </div>
                 <p :class="instructionTextClass" v-html="questionSetState.instructionText"
@@ -122,11 +124,15 @@
       </div>
     </div>
 
+    <!-- Dims the page behind the palette; clicking it closes the palette -->
+    <div v-if="isPaletteVisible" class="fixed inset-x-0 bottom-0 top-[52px] lg:top-[60px] z-50 bg-black/40"
+      @click="isPaletteVisible = false" data-test="paletteBackdrop"></div>
+
     <!-- Palette Overlay - positioned above content -->
     <QuestionPalette v-if="isPaletteVisible" :hasQuizEnded="hasQuizEnded" :questionSetStates="questionSetStates"
       :currentQuestionIndex="currentQuestionIndex" :title="title" :subject="subject" :testFormat="testFormat"
       :maxMarks="maxMarks" :numQuestions="numQuestions" :quizTimeLimit="quizTimeLimit" :isOmrMode=true
-      class="fixed left-0 top-20 h-[calc(100vh-5rem)] w-full sm:w-2/3 lg:w-1/2 xl:w-1/3 z-50 bg-white overflow-y-auto"
+      class="fixed right-0 top-[52px] lg:top-[60px] bottom-0 w-full max-w-md z-50 bg-white overflow-y-auto"
       @navigate="navigateToQuestion"
       data-test="questionPalette">
     </QuestionPalette>
@@ -165,7 +171,8 @@ import {
   TimeLimit,
   quizTitleType
 } from "@/types"
-import { useToast, POSITION } from "vue-toastification"
+import { useToast, POSITION, TYPE } from "vue-toastification"
+import { showGuidanceToast } from "@/services/Functional/GuidanceToasts";
 const clonedeep = require("lodash.clonedeep");
 
 const { v4: uuidv4 } = require('uuid');
@@ -296,7 +303,7 @@ export default defineComponent({
       instructionTextClass:
         "text-lg sm:text-xl text-base mx-4 m-2 leading-tight whitespace-pre-wrap text-slate-500",
       titleTextClass:
-        "text-lg sm:text-xl text-base mx-4 py-2 font-medium leading-tight whitespace-pre-wrap bg-gray-300",
+        "text-lg sm:text-xl text-base mx-4 py-2 font-medium leading-tight whitespace-pre-wrap bg-gray-100",
       currentSetPageIndex: 0, // index of the question set currently shown when forms are paginated by set
     })
 
@@ -329,7 +336,10 @@ export default defineComponent({
       () => props.currentQuestionIndex,
       (newValue: Number) => {
         if (!props.hasQuizEnded && optionalLimitReachedArray.value[props.qsetIndex]) {
-          state.toast.warning(
+          showGuidanceToast(
+            state.toast,
+            "max-questions",
+            TYPE.WARNING,
             `You have already attempted maximum allowed (${props.maxQuestionsAllowedToAttempt}) questions in current section (Q.${props.qsetIndexLimits.low + 1} - Q.${props.qsetIndexLimits.high}).
 
   To attempt this question, unselect an answer to another question in this section.
@@ -423,7 +433,9 @@ export default defineComponent({
     }
 
     function endTest() {
-      if (!props.hasQuizEnded && state.hasEndTestBeenClickedOnce) {
+      // Forms and homework keep the original two-click toast confirmation. Assessments/OMR
+      // are confirmed by the EndTestSummaryModal in Player.vue, so they emit directly.
+      if (!isQuizAssessment.value && !props.hasQuizEnded && state.hasEndTestBeenClickedOnce) {
         // count only currently-visible questions, so conditionally-hidden ones don't inflate
         // the denominator (for non-conditional quizzes every question is visible => unchanged)
         const visibility = questionVisibility.value;
@@ -434,9 +446,8 @@ export default defineComponent({
           totalVisibleQuestions += 1;
           if (response.answer != null) attemptedQuestions += 1;
         });
-        const buttonName = isQuizAssessment.value ? "End Test" : "Submit";
         state.toast.success(
-          `You have answered ${attemptedQuestions} out of ${totalVisibleQuestions} questions. Please verify your responses and click ${buttonName} button again to make final submission.`,
+          `You have answered ${attemptedQuestions} out of ${totalVisibleQuestions} questions. Please verify your responses and click Submit button again to make final submission.`,
           {
             position: POSITION.TOP_CENTER,
             timeout: 5000,
@@ -445,14 +456,16 @@ export default defineComponent({
         )
         state.hasEndTestBeenClickedOnce = false;
       } else {
+        state.isPaletteVisible = false;
         context.emit("end-test")
       }
     }
 
     function endTestByTime() {
-      // same function as above -- can update later for new feature
+      // time is up: submit without asking, so this must not go through the summary modal
       if (!props.hasQuizEnded && isQuizAssessment.value) {
-        context.emit("end-test")
+        state.isPaletteVisible = false;
+        context.emit("end-test-by-time")
       }
     }
 
@@ -719,7 +732,10 @@ export default defineComponent({
     // displaying warning when time is lesser than the warning threshold
     function displayTimeLimitWarning() {
       if (!props.hasQuizEnded) {
-        state.toast.warning(
+        showGuidanceToast(
+          state.toast,
+          "time-left",
+          TYPE.WARNING,
           `Only ${timeLimitWarningThreshold} minutes left! Please submit!`,
           {
             position: POSITION.TOP_CENTER,
@@ -775,6 +791,7 @@ export default defineComponent({
     "update:previousOmrResponses",
     "submit-question",
     "end-test",
+    "end-test-by-time",
     "fetch-question-bucket",
     "test-warning-shown",
     "test-optional-warning-shown",

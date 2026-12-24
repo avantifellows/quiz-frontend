@@ -102,9 +102,28 @@ describe("Footer.vue", () => {
       ).toBeDefined();
     });
 
+    it("lays the saving spinner over the Save & Next label, so the button keeps its width", async () => {
+      const button = wrapper.get('[data-test="saveAndNextButton"]');
+      expect(button.find('[data-test="icon"]').exists()).toBe(false);
+
+      await wrapper.setProps({ isSessionAnswerRequestProcessing: true });
+      expect(button.get('[data-test="icon"]').classes()).toContain("absolute");
+      expect(button.get('[data-test="title"]').text()).toBe("Save & Next");
+      expect(button.get('[data-test="title"]').classes()).toContain("opacity-0");
+
+      await wrapper.setProps({ isSessionAnswerRequestProcessing: false });
+      expect(button.get('[data-test="title"]').classes()).not.toContain("opacity-0");
+    });
+
     it("clicking on next question button emits continue event", () => {
       wrapper.find('[data-test="nextQuestionButton"]').trigger("click");
       expect(wrapper.emitted()).toHaveProperty("continue");
+    });
+
+    it("shows Next disabled on the last question instead of hiding it", () => {
+      const last = mount(Footer, { props: { quizType: "assessment", isNextButtonShown: false } });
+      expect(last.find('[data-test="nextQuestionButton"]').exists()).toBe(true);
+      expect(last.get('[data-test="nextQuestionButton"]').attributes().disabled).toBeDefined();
     });
 
     describe("answer selected", () => {
