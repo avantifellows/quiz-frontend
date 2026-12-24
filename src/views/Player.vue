@@ -494,8 +494,11 @@ export default defineComponent({
         // Landing straight on the scorecard (?landing=scorecard): from the first paint until
         // the scorecard shows, keep the overlay up so the splash never flashes underneath.
         // This starts true on mount (before the session even loads), which is exactly the
-        // window the splash used to leak into on refresh.
-        (props.landingScorecard && !state.isScorecardShown)
+        // window the splash used to leak into on refresh. The index check limits it to that
+        // first landing: "See Answers" hides the scorecard too, and must not bring it back.
+        (props.landingScorecard &&
+          !state.isScorecardShown &&
+          state.currentQuestionIndex == -1)
     );
     const isSplashShown = computed(
       () =>
