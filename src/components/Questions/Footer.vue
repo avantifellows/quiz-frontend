@@ -211,7 +211,7 @@ export default defineComponent({
       "border-violet-300 bg-violet-50 hover:bg-violet-100",
     ]);
     const saveAndNextButtonClass = ref([
-      "flex-none sm:min-w-[10rem] h-11 px-2.5 bp-360:px-3 sm:px-[22px] rounded-[10px] gap-2",
+      "relative flex-none sm:min-w-[10rem] h-11 px-2.5 bp-360:px-3 sm:px-[22px] rounded-[10px] gap-2",
       "bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed",
     ]);
     const clearButtonTitleConfig = ref({
@@ -224,13 +224,15 @@ export default defineComponent({
     } as IconButtonTitleConfig));
     const saveAndNextButtonTitleConfig = computed(() => ({
       value: isTinyScreen.value ? "Save ›" : "Save & Next",
-      class: [state.buttonTitleClass, "text-white"],
+      // while saving, the label only turns transparent, so the button keeps its width
+      class: [state.buttonTitleClass, "text-white", props.isSessionAnswerRequestProcessing ? "opacity-0 !ml-0" : ""],
     } as IconButtonTitleConfig));
     const saveAndNextButtonIconConfig = computed(() => {
       return {
         enabled: props.isSessionAnswerRequestProcessing,
         iconName: "spinner-solid",
-        iconClass: "animate-spin h-4 w-4 text-white",
+        // laid over the label: beside it, the row overflowed at 360px
+        iconClass: "absolute inset-0 m-auto animate-spin h-4 w-4 text-white",
       };
     });
 

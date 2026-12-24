@@ -171,6 +171,25 @@ describe("Player for Assessment quizzes", () => {
           .should("be.disabled");
       });
 
+      it("shows one max-questions warning at a time and closes it for the summary", () => {
+        const toast = ".Vue-Toastification__toast";
+        // wait for the last save: ‹ › are disabled until it finishes
+        cy.get('[data-test="question-number"]').should("have.text", "Q.16");
+        cy.get('[data-test="nextQuestionButton"]').click({ force: true });
+        cy.get(toast).should("have.length", 1).and("contain", "attempt Q.17");
+        cy.get('[data-test="nextQuestionButton"]').click({ force: true });
+        cy.get(toast).should("have.length", 1).and("contain", "attempt Q.18");
+
+        cy.get('[data-test="endTestButton"]').click({ force: true });
+        cy.get('[data-test="endTestSummaryModal"]').should("be.visible");
+        cy.get(toast).should("not.exist");
+        cy.get('[data-test="summaryNoButton"]').click();
+
+        // back to the question the next test starts from
+        cy.get('[data-test="togglePaletteButton"]').click();
+        cy.get('[data-test="paletteItem-15"]').click();
+      });
+
       it("clear answer for already-answered question to attempt different question in optional set", () => {
         // pick 3rd question in 2nd qset
         cy.get('[data-test="modal"]')

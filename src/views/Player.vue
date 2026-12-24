@@ -238,6 +238,7 @@ import {
   EndTestSummaryVariant
 } from "../types";
 import { useToast, POSITION } from "vue-toastification"
+import { dismissGuidanceToasts } from "../services/Functional/GuidanceToasts";
 import BaseIcon from "../components/UI/Icons/BaseIcon.vue";
 import IconButton from "../components/UI/Buttons/IconButton.vue";
 import OrganizationAPIService from "../services/API/Organization";
@@ -1203,6 +1204,7 @@ export default defineComponent({
         endTest();
         return;
       }
+      dismissGuidanceToasts(state.toast); // they would cover the summary; errors stay
       state.showEndTestSummary = true;
     }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="palette-scroll bg-white p-4 bp-500:p-6 overflow-auto">
+  <div ref="panel" class="palette-scroll bg-white p-4 bp-500:p-6 overflow-auto">
     <!-- Palette / Instructions: the selected view is filled. OMR has only instructions.
          No close button: the header's menu button stays visible above the palette, and the
          backdrop closes it on wider screens. -->
@@ -41,6 +41,7 @@
            strip so the tiles scrolling underneath don't show around it -->
       <div
         :class="isDocked ? 'order-last sticky bottom-0 z-10 mt-2 pt-2 pb-4 bg-white' : 'mt-4'"
+        ref="legend"
         data-test="palette-legend"
       >
       <div class="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-gray-100 px-3 py-2.5">
@@ -96,7 +97,7 @@ import BaseIcon from "@/components/UI/Icons/BaseIcon.vue";
 import { paletteTileStateClass, paletteTileEndedStateClass, paletteEndedBadgeIcon } from "./Utils";
 import InstructionPage from "@/components/InstructionPage.vue";
 import { TimeLimit, questionSetPalette, quizTitleType, testFormat } from "@/types";
-import { defineComponent, computed, PropType, reactive } from "vue";
+import { defineComponent, computed, onMounted, PropType, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 export default defineComponent({
@@ -188,6 +189,33 @@ export default defineComponent({
     const showInstructionButton = computed(() => state.showInstructions == true)
     const showPaletteButton = computed(() => state.showPalette == true)
 
+    const panel = ref<HTMLElement | null>(null);
+    const legend = ref<HTMLElement | null>(null);
+
+    /**
+     * Scrolls the palette just enough to show the current question's tile, and not at all when
+     * it is already visible. Sets scrollTop instead of using scrollIntoView, which could also
+     * scroll the page.
+     */
+    function showCurrentTile() {
+      const tile = panel.value?.querySelector('[aria-current="true"]');
+      if (!panel.value || !tile) return;
+      const gap = 12; // room for the tile's outline
+      const panelBox = panel.value.getBoundingClientRect();
+      const tileBox = tile.getBoundingClientRect();
+      const top = panelBox.top + gap;
+      // docked: the pinned legend covers the bottom of the panel
+      const visibleBottom = props.isDocked && legend.value
+        ? Math.min(panelBox.bottom, legend.value.getBoundingClientRect().top)
+        : panelBox.bottom;
+      const bottom = visibleBottom - gap;
+      if (tileBox.top < top) panel.value.scrollTop -= top - tileBox.top;
+      else if (tileBox.bottom > bottom) panel.value.scrollTop += tileBox.bottom - bottom;
+    }
+    // on opening the drawer, on a question change, and on coming back from Instructions
+    onMounted(showCurrentTile);
+    watch([() => props.currentQuestionIndex, showPaletteButton], showCurrentTile, { flush: "post" });
+
     // segmented toggle: the selected half is filled, the other is outlined
     function tabClass(isSelected: boolean) {
       return [
@@ -215,6 +243,8 @@ export default defineComponent({
 
     return {
       ...state,
+      panel,
+      legend,
       navigateToQuestion,
       toggleInstructions,
       togglePalette,

@@ -171,7 +171,8 @@ import {
   TimeLimit,
   quizTitleType
 } from "@/types"
-import { useToast, POSITION } from "vue-toastification"
+import { useToast, POSITION, TYPE } from "vue-toastification"
+import { showGuidanceToast } from "@/services/Functional/GuidanceToasts";
 const clonedeep = require("lodash.clonedeep");
 
 const { v4: uuidv4 } = require('uuid');
@@ -335,7 +336,10 @@ export default defineComponent({
       () => props.currentQuestionIndex,
       (newValue: Number) => {
         if (!props.hasQuizEnded && optionalLimitReachedArray.value[props.qsetIndex]) {
-          state.toast.warning(
+          showGuidanceToast(
+            state.toast,
+            "max-questions",
+            TYPE.WARNING,
             `You have already attempted maximum allowed (${props.maxQuestionsAllowedToAttempt}) questions in current section (Q.${props.qsetIndexLimits.low + 1} - Q.${props.qsetIndexLimits.high}).
 
   To attempt this question, unselect an answer to another question in this section.
@@ -730,7 +734,10 @@ export default defineComponent({
     // displaying warning when time is lesser than the warning threshold
     function displayTimeLimitWarning() {
       if (!props.hasQuizEnded) {
-        state.toast.warning(
+        showGuidanceToast(
+          state.toast,
+          "time-left",
+          TYPE.WARNING,
           `Only ${timeLimitWarningThreshold} minutes left! Please submit!`,
           {
             position: POSITION.TOP_CENTER,

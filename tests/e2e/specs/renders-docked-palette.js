@@ -54,6 +54,30 @@ describe("Question palette placement", () => {
       cy.get('[data-test="palette-legend"]').should("be.visible");
     });
 
+    it("scrolls to the current question's tile, above the legend", () => {
+      cy.viewport(1280, 520);
+      const expectCurrentTileInView = () =>
+        cy.get('[data-test="questionPalette"]').should(($palette) => {
+          const box = (selector) =>
+            $palette.find(selector)[0].getBoundingClientRect();
+          const tile = box('[aria-current="true"]');
+          expect(tile.top).to.be.at.least(
+            $palette[0].getBoundingClientRect().top
+          );
+          expect(tile.bottom).to.be.at.most(
+            box('[data-test="palette-legend"]').top
+          );
+        });
+
+      cy.get('[data-test="paletteItem-22"]').trigger("click");
+      expectCurrentTileInView();
+      cy.get('[data-test="nextQuestionButton"]').trigger("click");
+      cy.get('[data-test="question-number"]').should("have.text", "Q.24");
+      expectCurrentTileInView();
+      cy.get('[data-test="paletteItem-0"]').trigger("click");
+      expectCurrentTileInView();
+    });
+
     it("goes back to the drawer when the window narrows", () => {
       cy.viewport(1024, 768);
       cy.get('[data-test="questionPalette"]').should("not.exist");

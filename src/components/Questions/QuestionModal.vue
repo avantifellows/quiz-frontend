@@ -173,7 +173,8 @@ import {
   quizTitleType,
   testFormat
 } from "@/types"
-import { useToast, POSITION } from "vue-toastification"
+import { useToast, POSITION, TYPE } from "vue-toastification"
+import { showGuidanceToast } from "@/services/Functional/GuidanceToasts";
 const clonedeep = require("lodash.clonedeep");
 
 export default defineComponent({
@@ -294,7 +295,7 @@ export default defineComponent({
       toast: useToast(),
       isDraftAnswerCleared: false, // whether the draft answer has been cleared but not yet submitted
       isPaletteVisible: false, // whether the question palette is visible
-      isWideScreen: false, // >= 1280px: the palette is docked on the left instead of an overlay
+      isWideScreen: false, // >= 1280px: the palette is docked on the right instead of an overlay
       reRenderKey: false // a key to re-render a component
     })
 
@@ -327,7 +328,10 @@ export default defineComponent({
       (newValue: Number) => {
         state.localCurrentQuestionIndex = newValue.valueOf()
         if (!props.hasQuizEnded && optionalLimitReached.value && currentQuestionResponseAnswer.value == null) {
-          state.toast.warning(
+          showGuidanceToast(
+            state.toast,
+            "max-questions",
+            TYPE.WARNING,
             `You have already attempted maximum allowed (${props.maxQuestionsAllowedToAttempt}) questions in current section (Q.${props.qsetIndexLimits.low + 1} - Q.${props.qsetIndexLimits.high}).
 
 To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another question in this section.
@@ -427,7 +431,10 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
       } else if (state.draftResponses[state.localShuffledQuestionIndex] != null) {
         markForReviewInfoText += "\nThis action does not save your answer!"
       }
-      state.toast.info(
+      showGuidanceToast(
+        state.toast,
+        `marked-for-review-${props.currentQuestionIndex}`,
+        TYPE.INFO,
         markForReviewInfoText,
         {
           position: POSITION.TOP_LEFT,
@@ -454,7 +461,10 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
 
         state.localCurrentQuestionIndex += 1;
       } else {
-        state.toast.success(
+        showGuidanceToast(
+          state.toast,
+          "last-question",
+          TYPE.SUCCESS,
           'No more questions, please press "End Test" if you are done 👉',
           {
             position: POSITION.TOP_LEFT,
@@ -735,7 +745,10 @@ To attempt Q.${props.currentQuestionIndex + 1}, unselect an answer to another qu
     // displaying warning when time is lesser than the warning threshold
     function displayTimeLimitWarning() {
       if (!props.hasQuizEnded) {
-        state.toast.warning(
+        showGuidanceToast(
+          state.toast,
+          "time-left",
+          TYPE.WARNING,
             `Only ${timeLimitWarningThreshold} minutes left! Please submit!`,
             {
               position: POSITION.TOP_CENTER,

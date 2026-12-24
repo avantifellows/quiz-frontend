@@ -94,6 +94,9 @@ Heartbeat / resume sees time_remaining == 0 ────────────
 - **Labels never wrap** (`whitespace-nowrap`). Below 640px: "Review >"; below 360px "Review"
   and "Save ›". The ‹ › buttons are narrower below 420px (`px-2.5`, main had `px-4`): at 360px
   the row fits with ~4px to spare, so check 360px after any footer change.
+- **While saving**, the spinner lies over the (transparent) "Save & Next" label instead of beside
+  it, so the button keeps its width. Beside it, the row overflowed at 360px. Check the saving
+  state too after a footer change.
 - From 640px: "Mark For Review & Next", Save & Next `min-w-[10rem]`. The label switch uses
   `matchMedia("(max-width: 639px)")` to match the `sm:` classes.
 
@@ -110,6 +113,9 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   z-index the positioned tiles paint over it), and the instructions use `compact` sizing
   (`InstructionPage.vue`), because their `sm:`/`md:`/`bp-420:` sizes follow the window, not
   the 400px panel.
+- **The palette follows the current question:** it scrolls just enough to show the current tile
+  above the pinned legend (`showCurrentTile()` in `QuestionPalette.vue`), on a question change,
+  when the drawer opens and when coming back from Instructions. A visible tile never moves.
 - One card per section (name, instructions, tiles).
 - One 44px tile per question with the number inside, filled by status. The current
   question has an outline ring and `aria-current="true"` (E2E tests check that).
@@ -119,6 +125,13 @@ Heartbeat / resume sees time_remaining == 0 ────────────
   shown by colour alone.
 - Palette colours: green = answered, red = visited but not answered, grey = not visited,
   purple = marked for review. The instructions legend must use the same mapping.
+
+## Toasts
+- **Guidance toasts** (marked for review, last question, time left, max questions) go through
+  `showGuidanceToast()` in `GuidanceToasts.ts`, with an id. The same id replaces the toast on
+  screen, so the max-questions warning doesn't stack as the student moves between questions.
+- Opening the End Test summary closes them (`dismissGuidanceToasts()`), because toasts sit above
+  the modal. **Error toasts stay**: a student must see "Answer for Q.5 not saved".
 
 ## Global style gotchas
 - **Tailwind screens must be listed in ascending order** in `tailwind.config.js`.
