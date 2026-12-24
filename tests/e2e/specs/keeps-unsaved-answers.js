@@ -19,7 +19,8 @@ function visitQuiz(query) {
     if (req.body.event === "dummy-event") req.alias = "heartbeat";
     req.reply({ body: { time_remaining: 1000 } });
   });
-  cy.clock();
+  // control only the 20s heartbeat; toasts need real timeouts to close
+  cy.clock(null, ["setInterval", "clearInterval"]);
   cy.visit(`/quiz/abcd?userId=test_student&apiKey=pqr${query}`);
   cy.get('[data-test="startQuiz"]').trigger("click");
 }
