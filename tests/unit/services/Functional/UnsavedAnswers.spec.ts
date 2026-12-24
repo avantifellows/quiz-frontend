@@ -72,6 +72,14 @@ describe("buildHeartbeatAnswerUpdates", () => {
 });
 
 describe("isSentAnswerCurrent", () => {
+  it("treats a missing review status as not marked", () => {
+    const { marked_for_review: _, ...older } = response([1]);
+    const sent = { answer: [1], marked_for_review: false };
+    expect(
+      isSentAnswerCurrent(0, sent, [older as SubmittedResponse], [true])
+    ).toBe(true);
+  });
+
   it("is false once the student edits the answer, even in place", () => {
     const responses = [response([1])];
     const [[, sent]] = buildHeartbeatAnswerUpdates(

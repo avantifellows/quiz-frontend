@@ -71,6 +71,6 @@ function unsavedAnswerPayload(
     answer: clonedeep(
       answerToSubmit(response.answer, questionVisibility[position] ?? true)
     ),
-    marked_for_review: response.marked_for_review,
+    marked_for_review: response.marked_for_review ?? false, // older sessions don't have it
   };
 }
