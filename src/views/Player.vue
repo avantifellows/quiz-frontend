@@ -237,8 +237,10 @@ import {
   EndTestBuckets,
   EndTestSummaryVariant
 } from "../types";
-import { useToast, POSITION } from "vue-toastification"
+import { useToast, POSITION, TYPE } from "vue-toastification"
+import clonedeep from "lodash.clonedeep";
 import { dismissGuidanceToasts } from "../services/Functional/GuidanceToasts";
+import { buildHeartbeatAnswerUpdates, isRetryableSaveFailure, isSentAnswerCurrent } from "../services/Functional/UnsavedAnswers";
 import BaseIcon from "../components/UI/Icons/BaseIcon.vue";
 import IconButton from "../components/UI/Buttons/IconButton.vue";
 import OrganizationAPIService from "../services/API/Organization";
@@ -313,6 +315,9 @@ export default defineComponent({
       responses: [] as SubmittedResponse[], // holds the responses to each item submitted by the viewer
       previousResponse: {} as SubmittedResponse, // holds previous respnose for question being submitted
       previousOmrResponses: [] as SubmittedResponse[],
+      // positions whose latest answer is on screen but not confirmed by the server; resent
+      // with each heartbeat and with End Test
+      unsavedPositions: new Set<number>(),
       questionSets: [] as QuestionSet[],
       maxQuestionsAllowedToAttempt: 0,
       qsetCumulativeLengths: [] as number[],
@@ -711,22 +716,15 @@ export default defineComponent({
         // Collect per-question time_spent for entries not yet synced.
         // (OMR mode has no reliable per-question timing, so it sends the event only.)
         // useful when network is off or window is closed midway during a question
-        // Remember the exact time_spent we send per position. The 1s timer keeps incrementing
-        // the current question while this request is in flight, so we compare after the
-        // response and only mark a position synced if it hasn't advanced — otherwise those
-        // mid-flight seconds would be dropped.
-        const sentTimeSpent = new Map<number, number>();
-        if (!isOmrMode.value) {
-          const answerUpdates: UpdateSessionAnswersAtSpecificPositionsAPIPayload = [];
-          for (let idx = 0; idx < state.timeSpentOnQuestion.length; idx++) {
-            if (state.timeSpentOnQuestion[idx].hasSynced == true) continue;
-            const timeSpent = state.timeSpentOnQuestion[idx].timeSpent;
-            answerUpdates.push([idx, { time_spent: timeSpent }]);
-            sentTimeSpent.set(idx, timeSpent);
-          }
-          if (answerUpdates.length > 0) {
-            payload.answer_updates = answerUpdates;
-          }
+        // Answers whose own save got no reply go along too (OMR mode included).
+        const answerUpdates = buildHeartbeatAnswerUpdates(
+          isOmrMode.value ? null : state.timeSpentOnQuestion,
+          state.unsavedPositions,
+          state.responses,
+          questionVisibility.value
+        );
+        if (answerUpdates.length > 0) {
+          payload.answer_updates = answerUpdates;
         }
 
         const response = await SessionAPIService.updateSession(
@@ -738,10 +736,12 @@ export default defineComponent({
           // accumulated while the request was in flight. If the 1s timer advanced timeSpent
           // mid-request, leave it unsynced so the next tick sends the newer value instead of
           // silently dropping those seconds.
-          for (const [idx, sent] of sentTimeSpent) {
-            if (state.timeSpentOnQuestion[idx].timeSpent === sent) {
+          // Same for an unsaved answer the student has changed again since.
+          for (const [idx, sent] of answerUpdates) {
+            if (sent.time_spent !== undefined && state.timeSpentOnQuestion[idx].timeSpent === sent.time_spent) {
               state.timeSpentOnQuestion[idx].hasSynced = true;
             }
+            if (sent.answer !== undefined) markAnswerSaved(idx, sent);
           }
           if (response.data?.time_remaining == 0) {
             endTest()
@@ -1071,20 +1071,72 @@ export default defineComponent({
       }
     }
 
+    const UNSAVED_TOAST_ID = "unsaved-answers";
+
+    // One toast for all unsaved answers; it stays until every one of them is saved.
+    function updateUnsavedToast() {
+      const positions = Array.from(state.unsavedPositions);
+      if (positions.length == 0) {
+        state.toast.dismiss(UNSAVED_TOAST_ID);
+        return;
+      }
+      const content = positions.length == 1
+        ? `Q.${questionLabelForPosition(positions[0])} is not saved yet. We'll keep trying, please keep this page open.`
+        : `${positions.length} answers are not saved yet. We'll keep trying, please keep this page open.`;
+      state.toast.update(
+        UNSAVED_TOAST_ID,
+        {
+          content,
+          options: {
+            type: TYPE.WARNING,
+            position: POSITION.TOP_LEFT,
+            timeout: false,
+            draggablePercent: 0.4
+          }
+        },
+        true // create it if it isn't on screen
+      );
+    }
+
+    function markAnswerUnsaved(position: number) {
+      state.unsavedPositions.add(position);
+      updateUnsavedToast();
+    }
+
+    // Clears the position only if the answer the server took is still the student's current
+    // one: a late reply for an older choice must not hide that the newer one is unsaved.
+    function markAnswerSaved(position: number, sent: UpdateSessionAnswerAPIPayload) {
+      if (!state.unsavedPositions.has(position)) return;
+      if (!isSentAnswerCurrent(position, sent, state.responses, questionVisibility.value)) return;
+      clearUnsaved(position);
+    }
+
+    function clearUnsaved(position: number) {
+      if (state.unsavedPositions.delete(position)) updateUnsavedToast();
+    }
+
     /** updates the session answer once marked for review */
     async function updateQuestionResponse() {
       state.isSessionAnswerRequestProcessing = true;
-      const itemResponse = state.responses[state.shuffledQuestionIndex];
+      const position = state.shuffledQuestionIndex;
+      const itemResponse = state.responses[position];
       const payload: UpdateSessionAnswerAPIPayload = {
         marked_for_review: itemResponse.marked_for_review
       }
       const response = await SessionAPIService.updateSessionAnswer( // response.data
         state.sessionId,
-        state.shuffledQuestionIndex,
+        position,
         payload
       );
-      state.timeSpentOnQuestion[state.shuffledQuestionIndex].hasSynced = true;
-      if (response.status != 200) {
+      if (response.status == 200) {
+        // successful response; an earlier unsaved answer for this question stays unsaved,
+        // because this request carried only the review status
+        state.timeSpentOnQuestion[position].hasSynced = true;
+        state.continueAfterAnswerSubmit = true;
+      } else if (isRetryableSaveFailure(response.status)) {
+        markAnswerUnsaved(position);
+        state.continueAfterAnswerSubmit = true;
+      } else {
         state.toast.error(
           `Review Status for Q.${state.currentQuestionIndex + 1} not saved. Please try to mark for review again or refresh the page.`,
           {
@@ -1093,10 +1145,7 @@ export default defineComponent({
             draggablePercent: 0.4
           }
         )
-        state.responses[state.shuffledQuestionIndex] = state.previousResponse; // previous value?!
-      } else {
-        // successful response
-        state.continueAfterAnswerSubmit = true;
+        state.responses[position] = state.previousResponse;
       }
       state.isSessionAnswerRequestProcessing = false;
     }
@@ -1105,23 +1154,47 @@ export default defineComponent({
     async function submitQuestion() {
       state.isSessionAnswerRequestProcessing = true;
       state.continueAfterAnswerSubmit = false;
-      const itemResponse = state.responses[state.shuffledQuestionIndex];
+      const position = state.shuffledQuestionIndex;
+      const itemResponse = state.responses[position];
       const payload: UpdateSessionAnswerAPIPayload = {
-        answer: itemResponse.answer,
+        answer: clonedeep(itemResponse.answer),
         marked_for_review: itemResponse.marked_for_review
       }
       if (!isQuizAssessment.value) {
         // For homework and form quizzes, update time spent immediately on submit.
         stoptimeSpentOnQuestionCalc();
-        payload.time_spent = state.timeSpentOnQuestion[state.shuffledQuestionIndex].timeSpent;
+        payload.time_spent = state.timeSpentOnQuestion[position].timeSpent;
       }
       const response = await SessionAPIService.updateSessionAnswer( // response.data
         state.sessionId,
-        state.shuffledQuestionIndex,
+        position,
         payload
       );
-      state.timeSpentOnQuestion[state.shuffledQuestionIndex].hasSynced = true;
-      if (response.status != 200) {
+      if (response.status == 200) {
+        // successful response
+        state.timeSpentOnQuestion[position].hasSynced = true;
+        state.continueAfterAnswerSubmit = true;
+        markAnswerSaved(position, payload);
+
+        // For homework, reveal correct answer only after submit
+        if (state.metadata.quiz_type === "homework") {
+          const reveal = await SessionAPIService.revealAnswer(
+            state.sessionId,
+            position
+          );
+          if (reveal.status === 200 && reveal.data) {
+            state.questions[position].correct_answer = reveal.data.correct_answer;
+            state.questions[position].solution = reveal.data.solution;
+          }
+        }
+      } else if (isRetryableSaveFailure(response.status) && state.metadata.quiz_type !== "homework") {
+        // The server may well have stored this answer. Putting the old one back would make
+        // End Test overwrite it, so keep the student's choice and send it again.
+        // (Homework locks a question and reveals its answer once submitted, so there the
+        // student has to submit again.)
+        markAnswerUnsaved(position);
+        state.continueAfterAnswerSubmit = true;
+      } else {
         state.toast.error(
           `Answer for Q.${state.currentQuestionIndex + 1} not saved. Please try to submit again or refresh the page.`,
           {
@@ -1130,38 +1203,28 @@ export default defineComponent({
             draggablePercent: 0.4
           }
         )
-        state.responses[state.shuffledQuestionIndex] = state.previousResponse; // previous value?!
-      } else {
-        // successful response
-        state.continueAfterAnswerSubmit = true;
-
-        // For homework, reveal correct answer only after submit
-        if (state.metadata.quiz_type === "homework") {
-          const reveal = await SessionAPIService.revealAnswer(
-            state.sessionId,
-            state.shuffledQuestionIndex
-          );
-          if (reveal.status === 200 && reveal.data) {
-            state.questions[state.shuffledQuestionIndex].correct_answer = reveal.data.correct_answer;
-            state.questions[state.shuffledQuestionIndex].solution = reveal.data.solution;
-          }
-        }
+        state.responses[position] = state.previousResponse;
+        clearUnsaved(position); // the held value is the server's again: nothing to resend
       }
       state.isSessionAnswerRequestProcessing = false;
     }
 
     async function submitOmrQuestion(newQuestionIndex: number) {
-      const itemResponse = state.responses[newQuestionIndex];
+      const payload: UpdateSessionAnswerAPIPayload = {
+        answer: clonedeep(state.responses[newQuestionIndex].answer),
+        marked_for_review: false // false by default for omr
+        // not sending time spent on question for omr -- cannot compute!
+      };
       const response = await SessionAPIService.updateSessionAnswer( // response.data
         state.sessionId,
         newQuestionIndex,
-        {
-          answer: itemResponse.answer,
-          marked_for_review: false // false by default for omr
-          // not sending time spent on question for omr -- cannot compute!
-        }
+        payload
       );
-      if (response.status != 200) {
+      if (response.status == 200) {
+        markAnswerSaved(newQuestionIndex, payload);
+      } else if (isRetryableSaveFailure(response.status)) {
+        markAnswerUnsaved(newQuestionIndex); // keep the choice on screen, see submitQuestion
+      } else {
         state.toast.error(
           `Answer for Q.${questionLabels.value[newQuestionIndex]} not saved. Please answer again or refresh the page.`,
           {
@@ -1171,6 +1234,7 @@ export default defineComponent({
           }
         )
         state.responses[newQuestionIndex] = state.previousOmrResponses[newQuestionIndex];
+        clearUnsaved(newQuestionIndex);
       }
     }
 
@@ -1217,7 +1281,10 @@ export default defineComponent({
     watch(
       () => state.hasQuizEnded,
       (hasEnded) => {
-        if (hasEnded) state.showEndTestSummary = false;
+        if (!hasEnded) return;
+        state.showEndTestSummary = false;
+        state.unsavedPositions.clear(); // End Test sent every answer
+        updateUnsavedToast();
       }
     );
 

@@ -112,6 +112,10 @@ export default {
     } catch (error: any) {
       if (error.code == 'ECONNABORTED') {
         return { status: 500 }; // request timeout
+      } else if (error.response?.status != null) {
+        // Preserve the real status and body: End Test needs to see 409 (already ended) and
+        // 422 (missing_positions) instead of treating them as a poor connection.
+        return { status: error.response.status, data: error.response.data };
       } else {
         return { status: 400 }; // bad request
       }
@@ -169,7 +173,7 @@ export default {
       } else if (error.response?.status != null) {
         return { status: error.response.status }; // preserve real status (e.g. 409 quiz ended)
       } else {
-        return { status: 400 }; // bad request
+        return { status: 500 }; // no reply (offline, connection dropped): safe to send again
       }
     }
   },
